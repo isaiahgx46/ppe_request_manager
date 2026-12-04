@@ -1,4 +1,3 @@
-Markdown
 # PPE Request Manager
 
 ## Purpose
@@ -48,6 +47,14 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 * Minimum Stock Threshold
 * Stock Location (Optional)
 
+### Demand Forecast Information
+* Historical PPE Requests
+* Historical PPE Issuance Records
+* Average Daily PPE Usage
+* Forecast Period
+* Planning Lead Time (Days)
+* Safety Stock Quantity
+
 ## Rules
 
 ### Request Rules
@@ -64,6 +71,31 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 * Low-stock alerts are generated when inventory reaches the minimum threshold.
 * Requests for unavailable PPE are added to order recommendations.
 * Incoming PPE deliveries increase inventory quantities.
+
+  ### Demand Forecast and Restocking Rules
+
+#### Request Frequency Rules
+* The system tracks how frequently each PPE type is requested.
+* Request statistics are calculated using historical request records.
+* Denied and pending requests are not counted as actual PPE usage.
+
+#### PPE Usage Statistics
+* Actual PPE usage is calculated using completed inventory issuance transactions.
+* The system displays daily, weekly, and monthly PPE usage statistics.
+* The system identifies the most frequently requested and issued PPE types.
+
+#### Demand Forecast Rules
+* The system calculates average daily PPE usage using historical issuance records.
+* The system estimates how many days the current inventory will last.
+* Forecast calculations use current stock and historical usage data.
+* The system allows the Safety Manager to configure the planning lead time and safety stock quantity.
+
+#### Restocking Recommendation Rules
+* The system generates a restocking alert when projected inventory is insufficient for the configured planning period.
+* The system recommends a restocking quantity based on forecast demand, planning lead time, safety stock, and current inventory.
+* Restocking recommendations are advisory only.
+* The Project Manager or authorized manager makes the final purchasing decision.
+* The system does not automatically purchase PPE.
 
 ## Request Status Workflow
 * Pending
@@ -91,6 +123,12 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 * Low Inventory Reports
 * Most Requested PPE Types
 * PPE Issue History
+* PPE Demand Forecast Reports
+* Average Daily PPE Usage Statistics
+* Estimated Days Until Stock Runs Out
+* Restocking Recommendations
+* Projected Inventory Requirements
+* Upcoming Restocking Alerts for the Project Manager
 
 ## Screens
 
@@ -154,6 +192,13 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
   * Inventory Levels
   * Most Requested PPE Types
   * Monthly Fulfillment Rates
+  * Average Daily PPE Usage
+  * Historical PPE Request Frequency
+  * Estimated Days Until Stock Runs Out
+  * Forecasted PPE Demand
+  * Recommended Restocking Quantities
+  * Expected Restocking Dates
+  * Project Manager Restocking Alerts
 
 ## Platform and Structure
 * Platform: Web Application
@@ -187,6 +232,8 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 * MinThreshold
 * LastRestockDate
 * StockLocation
+* PlanningLeadTimeDays
+* SafetyStockQuantity
 
 ### Stock Transactions Table
 * TransactionID
@@ -195,6 +242,18 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 * Action
 * Date
 * Employee
+
+### PPE Demand Forecast Table
+* ForecastID
+* PPEType
+* AverageDailyUsage
+* CurrentStock
+* EstimatedDaysRemaining
+* ForecastPeriod
+* PlanningLeadTimeDays
+* SafetyStockQuantity
+* RecommendedRestockQuantity
+* ForecastDate
 
 ## Out of Scope
 * Payroll Management
@@ -233,6 +292,21 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 ### Test 9: Low Stock Alert
 * Expected Result: System generates an alert when stock falls below the minimum threshold.
 
+### Test 10: Calculate Average Daily PPE Usage
+* Expected Result: System calculates average daily PPE usage using historical inventory issuance records.
+
+### Test 11: Estimate Inventory Depletion
+* Expected Result: System estimates how many days the current PPE inventory will last based on average daily usage.
+
+### Test 12: Generate PPE Demand Forecast
+* Expected Result: System calculates projected PPE demand using historical usage, forecast period, and planning lead time.
+
+### Test 13: Generate Restocking Recommendations
+* Expected Result: System recommends the quantity of PPE to restock based on projected demand, current inventory, and safety stock.
+
+### Test 14: Project Manager Restocking Alert
+* Expected Result: System notifies the Project Manager when projected inventory may run out before replacement stock can arrive.
+
 ## Team Split Responsibilities
 
 ### Isaiah Garcia
@@ -250,3 +324,5 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 * Inventory management features
 * Testing and validation
 * Current stock tracking and reporting
+* PPE demand forecasting and restocking recommendations
+* PPE usage statistics and forecast validation
