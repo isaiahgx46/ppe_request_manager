@@ -858,6 +858,21 @@ th {
   font-size: 11px;
 }
 
+.dashboard-alert-list {
+  margin: 0;
+  padding: 13px 13px 13px 31px;
+  color: #8c3027;
+  background: #fff1ef;
+  border: 1px solid #f2d0cb;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.dashboard-alert-list li + li {
+  margin-top: 5px;
+}
+
 .report-columns {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;

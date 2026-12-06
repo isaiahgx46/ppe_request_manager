@@ -70,6 +70,25 @@
 > spec.md
 > prompt-logs/md/kaylen.md
 
+## Manager dashboard
+
+**Date and time:** 2026-12-06 15:03:24 -07:00
+
+**Prompt:**
+> keep working on it
+
+**Summary of response:**
+> Continued with the next outstanding feature in spec.md: a company-scoped dashboard for supervisors, safety managers, and project managers. It shows total, pending, approved, and denied request counts, current inventory, and alerts for items at or below their minimum thresholds. Added a manager-only Supabase RPC and documented the dashboard and its validation criteria.
+
+**Files changed:**
+> index.html
+> style.css
+> script.js
+> supabase/schema.sql
+> README.md
+> spec.md
+> prompt-logs/md/kaylen.md
+
 ## Request tracking
 
 **Date and time:** 2026-12-06 14:25:45 -07:00

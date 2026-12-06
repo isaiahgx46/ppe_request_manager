@@ -136,7 +136,7 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 ## Screens
 
 ### Home Screen
-* Provides an overview dashboard containing:
+* Provides a company-scoped overview dashboard for supervisors, safety managers, and project managers containing:
   * Total Requests
   * Pending Requests
   * Approved Requests
@@ -311,6 +311,9 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 
 ### Test 14: Project Manager Restocking Alert
 * Expected Result: System notifies the Project Manager when projected inventory may run out before replacement stock can arrive.
+
+### Test 15: Manager Dashboard
+* Expected Result: An authorized manager sees company request totals, inventory levels, and alerts for items at or below their minimum threshold. A worker cannot access the dashboard or another company's data.
 
 ## Team Split Responsibilities
 

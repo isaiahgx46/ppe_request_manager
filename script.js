@@ -30,15 +30,19 @@ const showLoginButton = document.querySelector("#show-login");
 const profileTab = document.querySelector("#profile-tab");
 const workerNav = document.querySelector("#worker-nav");
 const managerNav = document.querySelector("#manager-nav");
+const managerDashboardTab = document.querySelector("#manager-dashboard-tab");
 const managerRequestsTab = document.querySelector("#manager-requests-tab");
 const inventoryTab = document.querySelector("#inventory-tab");
 const reportsTab = document.querySelector("#reports-tab");
 const managerProfileTab = document.querySelector("#manager-profile-tab");
+const managerDashboardView = document.querySelector("#manager-dashboard-view");
 const managerRequestsView = document.querySelector("#manager-requests-view");
 const inventoryView = document.querySelector("#inventory-view");
 const reportsView = document.querySelector("#reports-view");
 const managerRequestsList = document.querySelector("#manager-requests-list");
 const managerRequestsMessage = document.querySelector("#manager-requests-message");
+const managerDashboardMessage = document.querySelector("#manager-dashboard-message");
+const managerDashboardContent = document.querySelector("#manager-dashboard-content");
 const inventoryForm = document.querySelector("#inventory-form");
 const inventoryMessage = document.querySelector("#inventory-message");
 const inventoryList = document.querySelector("#inventory-list");
@@ -47,6 +51,7 @@ const restockForm = document.querySelector("#restock-form");
 const reportsMessage = document.querySelector("#reports-message");
 const reportsContent = document.querySelector("#reports-content");
 const refreshRequestsButton = document.querySelector("#refresh-requests");
+const refreshDashboardButton = document.querySelector("#refresh-dashboard");
 const managerRequestDialog = document.querySelector("#manager-request-dialog");
 const closeManagerRequestDialogButton = document.querySelector("#close-manager-request-dialog");
 const managerRequestDialogMessage = document.querySelector("#manager-request-dialog-message");
@@ -372,7 +377,7 @@ function showPortalView(view) {
   if (!isWorker && ["request", "tracking"].includes(view)) {
     view = "manager-requests";
   }
-  if (!isManager && ["manager-requests", "inventory", "reports"].includes(view)) {
+  if (!isManager && ["dashboard", "manager-requests", "inventory", "reports"].includes(view)) {
     view = "request";
   }
   if (
@@ -385,6 +390,7 @@ function showPortalView(view) {
   const isRequest = view === "request";
   const isTracking = view === "tracking";
   const isProfile = view === "profile";
+  const isManagerDashboard = view === "dashboard";
   const isManagerRequests = view === "manager-requests";
   const isInventory = view === "inventory";
   const isReports = view === "reports";
@@ -392,12 +398,14 @@ function showPortalView(view) {
   managerNav.hidden = !isManager;
   inventoryTab.hidden = !["safety_manager", "project_manager"].includes(activeCompany && activeCompany.role);
   reportsTab.hidden = !["safety_manager", "project_manager"].includes(activeCompany && activeCompany.role);
+  managerDashboardView.hidden = !isManagerDashboard;
   requestView.hidden = !isRequest;
   trackingView.hidden = !isTracking;
   profileView.hidden = !isProfile;
   managerRequestsView.hidden = !isManagerRequests;
   inventoryView.hidden = !isInventory;
   reportsView.hidden = !isReports;
+  managerDashboardTab.setAttribute("aria-pressed", String(isManagerDashboard));
   requestTab.setAttribute("aria-pressed", String(isRequest));
   trackingTab.setAttribute("aria-pressed", String(isTracking));
   profileTab.setAttribute("aria-pressed", String(isProfile));
@@ -724,6 +732,137 @@ async function loadManagerRequests() {
     managerRequestsList.replaceChildren(...requests.map(createRequestCard));
   } catch (error) {
     showManagerRequestsMessage(error.message || "Requests could not be loaded.", "error");
+  }
+}
+
+async function loadManagerDashboard() {
+  if (!authSession || !activeCompany || activeCompany.role === "worker") {
+    return;
+  }
+
+  managerDashboardMessage.hidden = true;
+  managerDashboardContent.replaceChildren();
+  const config = getSupabaseConfig();
+  if (!config) {
+    showInventoryMessage(managerDashboardMessage, "Shared storage is not configured.", "error");
+    return;
+  }
+
+  try {
+    const dashboard = await callCompanyRpc(
+      config,
+      "get_manager_dashboard",
+      { p_company_id: activeCompany.company_id },
+      "Dashboard could not be loaded"
+    );
+    if (
+      !dashboard || typeof dashboard !== "object"
+      || !dashboard.request_counts || typeof dashboard.request_counts !== "object"
+      || !Array.isArray(dashboard.inventory)
+    ) {
+      throw new Error("The dashboard service returned incomplete data.");
+    }
+
+    const summary = document.createElement("section");
+    summary.className = "report-section";
+    const summaryTitle = document.createElement("h3");
+    summaryTitle.textContent = "Request status";
+    summary.append(summaryTitle);
+    const summaryGrid = document.createElement("div");
+    summaryGrid.className = "report-stat-grid";
+    const countFields = [
+      ["total_requests", "Total requests"],
+      ["pending_requests", "Pending"],
+      ["approved_requests", "Approved"],
+      ["denied_requests", "Denied"]
+    ];
+    for (const [key, label] of countFields) {
+      const count = dashboard.request_counts[key];
+      if (!Number.isInteger(count)) {
+        throw new Error("The dashboard service returned invalid request totals.");
+      }
+      const stat = document.createElement("article");
+      stat.className = "report-stat";
+      const value = document.createElement("strong");
+      const caption = document.createElement("span");
+      value.textContent = String(count);
+      caption.textContent = label;
+      stat.append(value, caption);
+      summaryGrid.append(stat);
+    }
+    summary.append(summaryGrid);
+
+    const inventory = document.createElement("section");
+    inventory.className = "report-section";
+    const inventoryTitle = document.createElement("h3");
+    inventoryTitle.textContent = "Current inventory";
+    inventory.append(inventoryTitle);
+    const inventoryTable = document.createElement("div");
+    inventoryTable.className = "table-scroll";
+    const table = document.createElement("table");
+    const header = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+    for (const label of ["PPE item", "Stock", "Minimum", "Location", "Status"]) {
+      const cell = document.createElement("th");
+      cell.scope = "col";
+      cell.textContent = label;
+      headerRow.append(cell);
+    }
+    header.append(headerRow);
+    const body = document.createElement("tbody");
+    const lowStockItems = [];
+    for (const item of dashboard.inventory) {
+      if (
+        !item || typeof item.ppe_type !== "string"
+        || !Number.isInteger(item.stock_quantity)
+        || !Number.isInteger(item.minimum_threshold)
+        || typeof item.location !== "string"
+        || typeof item.low_stock !== "boolean"
+        || item.low_stock !== (item.stock_quantity <= item.minimum_threshold)
+      ) {
+        throw new Error("The dashboard service returned invalid inventory details.");
+      }
+      body.append(createInventoryRow(item));
+      if (item.low_stock) {
+        lowStockItems.push(item);
+      }
+    }
+    if (dashboard.inventory.length === 0) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 5;
+      cell.textContent = "No inventory items have been configured yet.";
+      row.append(cell);
+      body.append(row);
+    }
+    table.append(header, body);
+    inventoryTable.append(table);
+    inventory.append(inventoryTable);
+
+    const alerts = document.createElement("section");
+    alerts.className = "report-section";
+    const alertsTitle = document.createElement("h3");
+    alertsTitle.textContent = "Low stock notifications";
+    alerts.append(alertsTitle);
+    if (lowStockItems.length === 0) {
+      const notice = document.createElement("p");
+      notice.className = "notice notice-success";
+      notice.textContent = "No inventory items are currently at or below their minimum threshold.";
+      alerts.append(notice);
+    } else {
+      const list = document.createElement("ul");
+      list.className = "dashboard-alert-list";
+      for (const item of lowStockItems) {
+        const alert = document.createElement("li");
+        alert.textContent = `${item.ppe_type}: ${item.stock_quantity} in stock (minimum ${item.minimum_threshold}).`;
+        list.append(alert);
+      }
+      alerts.append(list);
+    }
+
+    managerDashboardContent.replaceChildren(summary, inventory, alerts);
+  } catch (error) {
+    showInventoryMessage(managerDashboardMessage, error.message || "Dashboard could not be loaded.", "error");
   }
 }
 
@@ -1523,9 +1662,9 @@ roleForm.addEventListener("submit", (event) => {
 
   showAuthenticatedApp({ ...pendingCompany, role });
   roleForm.reset();
-  showPortalView(role === "worker" ? "request" : "manager-requests");
+  showPortalView(role === "worker" ? "request" : "dashboard");
   if (role !== "worker") {
-    loadManagerRequests();
+    loadManagerDashboard();
   }
 });
 
@@ -1556,6 +1695,7 @@ async function signOut() {
   restockForm.reset();
   trackingResult.hidden = true;
   managerRequestsList.replaceChildren();
+  managerDashboardContent.replaceChildren();
   managerRequestsById.clear();
   lastSubmittedRequestId = null;
   if (managerRequestDialog.open) {
@@ -1600,11 +1740,16 @@ requestTab.addEventListener("click", () => showPortalView("request"));
 trackingTab.addEventListener("click", () => showPortalView("tracking"));
 profileTab.addEventListener("click", () => showPortalView("profile"));
 managerProfileTab.addEventListener("click", () => showPortalView("profile"));
+managerDashboardTab.addEventListener("click", () => {
+  showPortalView("dashboard");
+  loadManagerDashboard();
+});
 managerRequestsTab.addEventListener("click", () => {
   showPortalView("manager-requests");
   loadManagerRequests();
 });
 refreshRequestsButton.addEventListener("click", loadManagerRequests);
+refreshDashboardButton.addEventListener("click", loadManagerDashboard);
 retryRequestEmailButton.addEventListener("click", sendRequestNotification);
 closeManagerRequestDialogButton.addEventListener("click", () => managerRequestDialog.close());
 managerRequestDialog.addEventListener("click", (event) => {

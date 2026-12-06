@@ -973,3 +973,53 @@ $$;
 
 revoke all on function public.get_company_reports(uuid) from public;
 grant execute on function public.get_company_reports(uuid) to authenticated;
+
+create or replace function public.get_manager_dashboard(p_company_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not public.user_has_company_role(
+    p_company_id,
+    array['supervisor', 'safety_manager', 'project_manager']
+  ) then
+    raise exception 'Company manager access required';
+  end if;
+
+  return jsonb_build_object(
+    'request_counts', (
+      select jsonb_build_object(
+        'total_requests', count(*),
+        'pending_requests', count(*) filter (where status = 'Pending'),
+        'approved_requests', count(*) filter (where status = 'Approved'),
+        'denied_requests', count(*) filter (where status = 'Denied')
+      )
+      from public.requests
+      where company_id = p_company_id
+    ),
+    'inventory', (
+      select coalesce(
+        jsonb_agg(
+          jsonb_build_object(
+            'ppe_type', ppe_type,
+            'stock_quantity', stock_quantity,
+            'minimum_threshold', minimum_threshold,
+            'location', location,
+            'low_stock', stock_quantity <= minimum_threshold
+          )
+          order by ppe_type
+        ),
+        '[]'::jsonb
+      )
+      from public.ppe_inventory
+      where company_id = p_company_id
+    )
+  );
+end;
+$$;
+
+revoke all on function public.get_manager_dashboard(uuid) from public;
+grant execute on function public.get_manager_dashboard(uuid) to authenticated;

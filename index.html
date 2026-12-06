@@ -184,11 +184,31 @@
         <button id="profile-tab" type="button" aria-controls="profile-view" aria-pressed="false">My profile</button>
       </nav>
       <nav id="manager-nav" class="portal-nav" aria-label="Management portal" hidden>
-        <button id="manager-requests-tab" type="button" aria-controls="manager-requests-view" aria-pressed="true">Requests</button>
+        <button id="manager-dashboard-tab" type="button" aria-controls="manager-dashboard-view" aria-pressed="true">Dashboard</button>
+        <button id="manager-requests-tab" type="button" aria-controls="manager-requests-view" aria-pressed="false">Requests</button>
         <button id="inventory-tab" type="button" aria-controls="inventory-view" aria-pressed="false" hidden>Inventory</button>
         <button id="reports-tab" type="button" aria-controls="reports-view" aria-pressed="false" hidden>Reports</button>
         <button id="manager-profile-tab" type="button" aria-controls="profile-view" aria-pressed="false">My profile</button>
       </nav>
+
+      <section id="manager-dashboard-view" aria-labelledby="manager-dashboard-title" hidden>
+        <section class="intro">
+          <p class="eyebrow">COMPANY OVERVIEW</p>
+          <h1 id="manager-dashboard-title">Dashboard</h1>
+          <p>Review request activity, current stock levels, and low-stock alerts for your company.</p>
+        </section>
+        <section class="form-card" aria-labelledby="manager-dashboard-summary-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">AT A GLANCE</p>
+              <h2 id="manager-dashboard-summary-title">Company status</h2>
+            </div>
+            <button id="refresh-dashboard" class="secondary-button" type="button">Refresh</button>
+          </div>
+          <div id="manager-dashboard-message" class="notice" role="status" aria-live="polite" hidden></div>
+          <div id="manager-dashboard-content" class="reports-grid"></div>
+        </section>
+      </section>
 
       <section id="manager-requests-view" aria-labelledby="manager-requests-title" hidden>
         <section class="intro">

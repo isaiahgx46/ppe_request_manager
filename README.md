@@ -73,7 +73,7 @@ Select **Track request**, enter the request ID shown after submission, and selec
 
 ## Manager workflow
 
-After signing in, select an assigned management role to open its workspace. Supervisors, safety managers, and project managers can open **View submitted form** to see every submitted field, the employee's account email, the attached PPE photo, and status history. They can also approve or deny pending requests. Approved requests can be fulfilled from available stock or approved for ordering. Ordered requests move through **Approved For Order**, **Awaiting Delivery**, and **Completed**; receiving an ordered item records the delivery and issuance.
+After signing in, supervisors, safety managers, and project managers land on a company-scoped dashboard with request totals, inventory levels, and alerts for items at or below their minimum stock threshold. Open **Requests** and select **View submitted form** to see every submitted field, the employee's account email, the attached PPE photo, and status history. Managers can approve or deny pending requests. Approved requests can be fulfilled from available stock or approved for ordering. Ordered requests move through **Approved For Order**, **Awaiting Delivery**, and **Completed**; receiving an ordered item records the delivery and issuance.
 
 Safety managers and project managers can also maintain stock quantities, thresholds, planning lead times, safety-stock levels, and locations. Use **Record an incoming delivery** to add received stock. **Reports** summarizes request totals and frequency, daily/weekly/monthly issued quantities, estimated days of stock remaining, low-stock alerts, and advisory restocking recommendations. The system never places orders automatically.
 
@@ -86,6 +86,7 @@ Safety managers and project managers can also maintain stock quantities, thresho
 - Role selection exposes only memberships returned by the company authorization function; database policies and workflow functions re-check company and role access.
 - Sign-in and shared requests require Supabase configuration and a company membership.
 - The database enforces a unique request ID and starts each request as Pending.
+- The manager dashboard is limited to the signed-in employee's company and displays request totals, inventory levels, and threshold-based low-stock alerts.
 - Workers can retrieve limited request details and status history using a valid request ID.
 - Workflow functions validate request-state transitions and apply stock changes and issuance records atomically.
 - Inventory constraints prevent negative stock; restocking alerts trigger at or below the minimum threshold or when forecast coverage is shorter than planning lead time.
