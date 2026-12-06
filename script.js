@@ -1,7 +1,30 @@
 const form = document.querySelector("#request-form");
+const welcomeView = document.querySelector("#welcome-view");
 const loginView = document.querySelector("#login-view");
 const signInPanel = document.querySelector("#signin-panel");
 const signupPanel = document.querySelector("#signup-panel");
+const companySetupPanel = document.querySelector("#company-setup-panel");
+const companySetupSuccess = document.querySelector("#company-setup-success");
+const companySetupForm = document.querySelector("#company-setup-form");
+const companySetupMessage = document.querySelector("#company-setup-message");
+const companySetupButton = document.querySelector("#company-setup-button");
+const createdCompanyName = document.querySelector("#created-company-name");
+const companyCodeValue = document.querySelector("#company-code-value");
+const companyQrNotice = document.querySelector("#company-qr-notice");
+const companyJoinLink = document.querySelector("#company-join-link");
+const companyQrOutput = document.querySelector("#company-qr-output");
+const copyCompanyCodeButton = document.querySelector("#copy-company-code");
+const copyCompanyLinkButton = document.querySelector("#copy-company-link");
+const downloadCompanyQrButton = document.querySelector("#download-company-qr");
+const companySetupContinueButton = document.querySelector("#company-setup-continue");
+const welcomeLoginButton = document.querySelector("#welcome-login");
+const welcomeSignupButton = document.querySelector("#welcome-signup");
+const welcomeCompanySetupButton = document.querySelector("#welcome-company-setup");
+const backToWelcomeButtons = [
+  document.querySelector("#back-to-welcome-signin"),
+  document.querySelector("#back-to-welcome-signup"),
+  document.querySelector("#back-to-welcome-company-setup")
+];
 const appView = document.querySelector("#app-view");
 const loginForm = document.querySelector("#login-form");
 const signupForm = document.querySelector("#signup-form");
@@ -101,6 +124,9 @@ const statusHistoryList = document.querySelector("#status-history-list");
 let authSession = null;
 let activeCompany = null;
 let pendingCompany = null;
+let createdCompanyCode = null;
+let createdCompanyEmail = null;
+let createdCompanyJoinUrl = null;
 let lastSubmittedRequestId = null;
 const managerRequestsById = new Map();
 const roleLabels = {
@@ -292,6 +318,170 @@ async function signUp(config, companyCode, email, password, employeeName, defaul
     return { session: result, company };
   }
   return { session: null, company: null };
+}
+
+async function signUpCompany(config, details) {
+  const response = await fetch(`${config.baseUrl}/auth/v1/signup`, {
+    method: "POST",
+    headers: {
+      apikey: config.anonKey,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      email: details.email,
+      password: details.password,
+      data: {
+        account_type: "company_setup",
+        company_name: details.companyName,
+        company_code: details.companyCode,
+        employee_name: details.employeeName,
+        default_size: details.defaultSize
+      }
+    })
+  });
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    result = null;
+  }
+
+  if (!response.ok) {
+    throw new Error(`Company setup failed: ${getApiError(response, result)}`);
+  }
+  if (!result || typeof result !== "object" || !(result.id || (result.user && result.user.id))) {
+    throw new Error("Company setup returned an invalid account response. Please check the account before trying again.");
+  }
+
+  return {
+    session: typeof result.access_token === "string" && result.access_token ? result : null
+  };
+}
+
+function generateCompanyCode() {
+  if (!window.crypto || typeof window.crypto.getRandomValues !== "function") {
+    throw new Error("Secure random code generation is not available in this browser. Open the hosted HTTPS app and try again.");
+  }
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  return `co-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function getCompanyJoinUrl(companyCode) {
+  const configuredUrl = window.PPE_CONFIG && window.PPE_CONFIG.publicAppUrl;
+  let appUrl;
+  try {
+    appUrl = configuredUrl
+      ? new URL(configuredUrl)
+      : window.location.protocol === "https:"
+        ? new URL(window.location.href)
+        : null;
+  } catch {
+    throw new Error("publicAppUrl in config.js must be a valid HTTPS address.");
+  }
+
+  if (!appUrl || appUrl.protocol !== "https:") {
+    throw new Error("To create a shareable QR code, host the app over HTTPS or set publicAppUrl in config.js to its HTTPS address.");
+  }
+
+  appUrl.search = "";
+  appUrl.hash = "";
+  appUrl.searchParams.set("company", companyCode);
+  return appUrl.href;
+}
+
+function showCompanySetupMessage(message, type) {
+  companySetupMessage.textContent = message;
+  companySetupMessage.className = `notice notice-${type}`;
+  companySetupMessage.hidden = false;
+}
+
+function hideCompanySetupMessage() {
+  companySetupMessage.hidden = true;
+  companySetupMessage.textContent = "";
+  companySetupMessage.className = "notice";
+}
+
+function showWelcome() {
+  welcomeView.hidden = false;
+  loginView.hidden = true;
+  signInPanel.hidden = false;
+  signupPanel.hidden = true;
+  companySetupPanel.hidden = true;
+  companySetupSuccess.hidden = true;
+  hideLoginMessage();
+  hideSignupMessage();
+  hideCompanySetupMessage();
+}
+
+function showLogin() {
+  welcomeView.hidden = true;
+  loginView.hidden = false;
+  signInPanel.hidden = false;
+  signupPanel.hidden = true;
+  companySetupPanel.hidden = true;
+  companySetupSuccess.hidden = true;
+  hideLoginMessage();
+  hideSignupMessage();
+  hideCompanySetupMessage();
+  loginForm.elements.companyCode.focus();
+}
+
+function prefillCompanyCode(companyCode) {
+  const codePattern = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+  if (!codePattern.test(companyCode)) {
+    return;
+  }
+  loginForm.elements.companyCode.value = companyCode;
+  signupForm.elements.companyCode.value = companyCode;
+}
+
+function renderCompanyQr(joinUrl) {
+  companyQrOutput.replaceChildren();
+  companyQrOutput.hidden = true;
+  downloadCompanyQrButton.hidden = true;
+
+  if (typeof window.QRCode !== "function") {
+    companyQrNotice.textContent = "The employee join link is ready, but the QR library could not be loaded. Share the link instead.";
+    companyQrNotice.className = "notice notice-info";
+    return;
+  }
+
+  try {
+    new window.QRCode(companyQrOutput, {
+      text: joinUrl,
+      width: 256,
+      height: 256,
+      correctLevel: window.QRCode.CorrectLevel.M
+    });
+    companyQrOutput.hidden = false;
+    downloadCompanyQrButton.hidden = false;
+    companyQrNotice.textContent = "Scan this code to open the app with your company code ready for signup.";
+    companyQrNotice.className = "notice notice-success";
+  } catch (error) {
+    companyQrNotice.textContent = `The employee join link is ready, but its QR code could not be generated. ${error.message || "Share the link instead."}`;
+    companyQrNotice.className = "notice notice-error";
+  }
+}
+
+async function copyText(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+
+  const temporaryInput = document.createElement("textarea");
+  temporaryInput.value = text;
+  temporaryInput.setAttribute("readonly", "");
+  temporaryInput.style.position = "fixed";
+  temporaryInput.style.left = "-9999px";
+  document.body.append(temporaryInput);
+  temporaryInput.select();
+  const copied = document.execCommand("copy");
+  temporaryInput.remove();
+  if (!copied) {
+    throw new Error("Clipboard access is unavailable. Select and copy the text manually.");
+  }
 }
 
 function showRolePicker(company) {
@@ -1626,7 +1816,182 @@ signupForm.addEventListener("submit", async (event) => {
   }
 });
 
+companySetupForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  hideCompanySetupMessage();
+
+  if (!companySetupForm.reportValidity()) {
+    return;
+  }
+
+  const config = getSupabaseConfig();
+  if (!config) {
+    showCompanySetupMessage("Shared sign-in is not configured. Add the Supabase project URL and anon key to config.js.", "error");
+    return;
+  }
+
+  const values = new FormData(companySetupForm);
+  const password = String(values.get("password"));
+  if (password !== String(values.get("confirmPassword"))) {
+    showCompanySetupMessage("The passwords do not match.", "error");
+    return;
+  }
+
+  companySetupButton.disabled = true;
+  companySetupButton.querySelector(".button-label").textContent = "Creating company...";
+
+  try {
+    const companyCode = generateCompanyCode();
+    const details = {
+      companyCode,
+      companyName: String(values.get("companyName")).trim(),
+      employeeName: String(values.get("employeeName")).trim(),
+      defaultSize: String(values.get("defaultSize")).trim(),
+      email: String(values.get("email")).trim(),
+      password
+    };
+    const result = await signUpCompany(config, details);
+    authSession = result.session;
+    pendingCompany = null;
+    createdCompanyCode = companyCode;
+    createdCompanyEmail = details.email;
+    createdCompanyJoinUrl = null;
+    createdCompanyName.textContent = `${details.companyName} has been set up. Your account is the first Project Manager.`;
+    companyCodeValue.textContent = companyCode;
+    companySetupContinueButton.textContent = authSession ? "Continue to workspace" : "Continue to log in";
+    companySetupPanel.hidden = true;
+    companySetupSuccess.hidden = false;
+    companySetupContinueButton.focus();
+
+    try {
+      createdCompanyJoinUrl = getCompanyJoinUrl(companyCode);
+      companyJoinLink.href = createdCompanyJoinUrl;
+      companyJoinLink.textContent = createdCompanyJoinUrl;
+      companyJoinLink.hidden = false;
+      copyCompanyLinkButton.hidden = false;
+      renderCompanyQr(createdCompanyJoinUrl);
+    } catch (error) {
+      companyJoinLink.hidden = true;
+      copyCompanyLinkButton.hidden = true;
+      companyQrOutput.hidden = true;
+      downloadCompanyQrButton.hidden = true;
+      companyQrNotice.textContent = error.message || "A public HTTPS app URL is required to create a shareable employee join link.";
+      companyQrNotice.className = "notice notice-info";
+    }
+
+    companySetupForm.reset();
+  } catch (error) {
+    showCompanySetupMessage(error.message || "Company setup failed. Check the details and try again.", "error");
+  } finally {
+    companySetupButton.disabled = false;
+    companySetupButton.querySelector(".button-label").textContent = "Create company";
+  }
+});
+
+welcomeLoginButton.addEventListener("click", showLogin);
+welcomeSignupButton.addEventListener("click", () => {
+  welcomeView.hidden = true;
+  loginView.hidden = false;
+  signInPanel.hidden = true;
+  signupPanel.hidden = false;
+  companySetupPanel.hidden = true;
+  companySetupSuccess.hidden = true;
+  hideSignupMessage();
+  signupForm.elements.employeeName.focus();
+});
+welcomeCompanySetupButton.addEventListener("click", () => {
+  welcomeView.hidden = true;
+  loginView.hidden = false;
+  signInPanel.hidden = true;
+  signupPanel.hidden = true;
+  companySetupPanel.hidden = false;
+  companySetupSuccess.hidden = true;
+  hideCompanySetupMessage();
+  companySetupForm.elements.companyName.focus();
+});
+backToWelcomeButtons.forEach((button) => button.addEventListener("click", showWelcome));
+
+document.querySelector("#company-setup-login").addEventListener("click", showLogin);
+companySetupContinueButton.addEventListener("click", async () => {
+  if (authSession && createdCompanyCode) {
+    try {
+      const config = getSupabaseConfig();
+      if (!config) {
+        throw new Error("Shared sign-in is not configured. Add the Supabase project URL and anon key to config.js.");
+      }
+      const company = await getCompanyContext(config, authSession.access_token, createdCompanyCode);
+      if (!company.roles.includes("project_manager")) {
+        throw new Error("Your company was created, but the account is missing its Project Manager role. Contact your project administrator.");
+      }
+      showRolePicker(company);
+      return;
+    } catch (error) {
+      authSession = null;
+      showLogin();
+      prefillCompanyCode(createdCompanyCode);
+      loginForm.elements.email.value = createdCompanyEmail || "";
+      showLoginMessage(
+        `Your company was created, but manager access could not be verified. Sign in after confirming your email, or contact your project administrator. ${error.message || ""}`,
+        "error"
+      );
+      return;
+    }
+  }
+
+  showLogin();
+  prefillCompanyCode(createdCompanyCode || "");
+  loginForm.elements.email.value = createdCompanyEmail || "";
+  showLoginMessage("Company created. If email confirmation is enabled, confirm your address before signing in.", "success");
+});
+
+copyCompanyCodeButton.addEventListener("click", async () => {
+  try {
+    await copyText(companyCodeValue.textContent);
+    companyQrNotice.textContent = "Company code copied.";
+    companyQrNotice.className = "notice notice-success";
+  } catch (error) {
+    companyQrNotice.textContent = error.message || "The company code could not be copied.";
+    companyQrNotice.className = "notice notice-error";
+  }
+});
+
+copyCompanyLinkButton.addEventListener("click", async () => {
+  try {
+    await copyText(createdCompanyJoinUrl);
+    companyQrNotice.textContent = "Employee join link copied.";
+    companyQrNotice.className = "notice notice-success";
+  } catch (error) {
+    companyQrNotice.textContent = error.message || "The employee join link could not be copied.";
+    companyQrNotice.className = "notice notice-error";
+  }
+});
+
+downloadCompanyQrButton.addEventListener("click", () => {
+  const canvas = companyQrOutput.querySelector("canvas");
+  const image = companyQrOutput.querySelector("img");
+  const dataUrl = canvas
+    ? canvas.toDataURL("image/png")
+    : image && image.src.startsWith("data:image/")
+      ? image.src
+      : null;
+  if (!dataUrl) {
+    companyQrNotice.textContent = "The QR image is not available to download. Use the employee join link instead.";
+    companyQrNotice.className = "notice notice-error";
+    return;
+  }
+
+  const imageType = /^data:image\/([a-z0-9.+-]+);/i.exec(dataUrl);
+  const extension = imageType && imageType[1] === "jpeg" ? "jpg" : imageType ? imageType[1] : "png";
+  const downloadLink = document.createElement("a");
+  downloadLink.href = dataUrl;
+  downloadLink.download = `company-join-qr.${extension}`;
+  downloadLink.click();
+});
+
 showSignupButton.addEventListener("click", () => {
+  welcomeView.hidden = true;
+  companySetupPanel.hidden = true;
+  companySetupSuccess.hidden = true;
   signupPanel.hidden = false;
   signInPanel.hidden = true;
   hideLoginMessage();
@@ -1637,6 +2002,9 @@ showSignupButton.addEventListener("click", () => {
 });
 
 showLoginButton.addEventListener("click", () => {
+  welcomeView.hidden = true;
+  companySetupPanel.hidden = true;
+  companySetupSuccess.hidden = true;
   signupPanel.hidden = true;
   signInPanel.hidden = false;
   hideSignupMessage();
@@ -1644,6 +2012,8 @@ showLoginButton.addEventListener("click", () => {
   loginForm.elements.email.value = signupForm.elements.email.value;
   loginForm.elements.companyCode.focus();
 });
+
+prefillCompanyCode(new URLSearchParams(window.location.search).get("company") || "");
 
 roleForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -1674,11 +2044,13 @@ async function signOut() {
   authSession = null;
   activeCompany = null;
   pendingCompany = null;
+  createdCompanyCode = null;
+  createdCompanyEmail = null;
+  createdCompanyJoinUrl = null;
   companySession.hidden = true;
   headerLabel.hidden = false;
-  loginView.hidden = false;
-  signInPanel.hidden = false;
-  signupPanel.hidden = true;
+  companySetupForm.reset();
+  showWelcome();
   roleView.hidden = true;
   appView.hidden = true;
   loginForm.reset();

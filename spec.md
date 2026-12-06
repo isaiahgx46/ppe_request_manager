@@ -26,6 +26,18 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 * Tracks PPE requests and compliance.
 * Reviews PPE usage trends and reporting.
 
+### Project Manager
+* Reviews company request activity and restocking recommendations.
+* Creates a company workspace and receives the initial Project Manager role.
+* Shares a company join code or QR link so employees can register as Workers.
+
+## Company Setup and Access
+* The public welcome page offers company login, employee account creation, and company setup.
+* Company setup collects the company name and the first manager's name, standard PPE size or measurements, email, and password.
+* The company creator is assigned the Project Manager role; employee accounts created with a company code or QR link receive Worker access only.
+* Each new company receives a unique company code. Its QR link opens the app with that code prefilled.
+* Company codes and QR links do not grant manager permissions.
+
 ## Inputs
 
 ### Worker Request Information
@@ -314,6 +326,12 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 
 ### Test 15: Manager Dashboard
 * Expected Result: An authorized manager sees company request totals, inventory levels, and alerts for items at or below their minimum threshold. A worker cannot access the dashboard or another company's data.
+
+### Test 16: Company Setup and Employee Join
+* Expected Result: A valid company setup creates a company, saves the creator's employee profile, and assigns Project Manager access. The generated QR link opens the app with the company code prefilled; a new account joining with that code receives Worker access only.
+
+### Test 17: Invalid Company Setup
+* Expected Result: Missing or invalid company and manager details are rejected, and an unavailable public HTTPS app address produces a clear QR/link setup message without exposing credentials.
 
 ## Team Split Responsibilities
 

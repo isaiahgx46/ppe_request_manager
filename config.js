@@ -1,4 +1,5 @@
 window.PPE_CONFIG = {
   supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseAnonKey: "",
+  publicAppUrl: ""
 };

@@ -44,6 +44,29 @@
 > README.md
 > prompt-logs/md/kaylen.md
 
+## Company setup and employee QR onboarding
+
+**Date and time:** 2026-12-06 15:11:40 -07:00
+
+**Prompt:**
+> can you make a website page for companys to set it up and get there qr code or u can press login or makean account
+
+**Clarifications:**
+> The first company account should be a Project Manager. The QR link should open the app with the company code prefilled.
+
+**Summary of response:**
+> Added a public welcome page for login, employee signup, or company setup. Company setup creates a company with a random code and a first Project Manager account, then displays the code, employee join link, and a locally generated downloadable QR code. Added company-code prefill from QR links, documentation, and validation notes. Live company signup requires Supabase credentials; QR links require the hosted HTTPS app URL.
+
+**Files changed:**
+> config.js
+> index.html
+> script.js
+> style.css
+> supabase/schema.sql
+> README.md
+> spec.md
+> prompt-logs/md/kaylen.md
+
 ## In-app request details and email notifications
 
 **Date and time:** 2026-12-06 14:59:15 -07:00

@@ -19,7 +19,11 @@ Only the Supabase **anon/public** key belongs in this browser app. Never put a s
 
 ### Set up a company and its users
 
-Only a project administrator should create companies and assign elevated roles. The company access code lets a new employee register as a **Worker**; it does not grant manager permissions. Share it only with employees.
+The welcome page offers **Log in**, **Make an account**, and **Set up a company**. A company manager can create a workspace in the app by entering the company name, their employee details, email, and password. The signup trigger creates the company, saves the manager's employee profile, and assigns the creator the **Project Manager** role. If email confirmation is enabled, confirm the manager email before signing in.
+
+Company setup generates a unique company code and an employee join link. The app builds the QR code in the browser; it does not send the code to a QR-generation service. The QR link opens the app with that company code prefilled, and new accounts created with it join as **Workers**. Share the code or QR only with employees. For a hosted site, the app uses its current HTTPS address. When developing locally, set `publicAppUrl` in `config.js` to the company's deployed HTTPS app address to create a shareable link; a `file://` address cannot be used for employee onboarding.
+
+Only a project administrator should assign elevated roles to other accounts. The company access code does not grant manager permissions. Administrators can continue to create a company directly in Supabase:
 
 1. Add a company in the Supabase SQL Editor:
 
@@ -28,7 +32,7 @@ Only a project administrator should create companies and assign elevated roles. 
    values ('Northstar Construction', 'northstar');
    ```
 
-2. Give employees the company code. They can select **Create an account** in the app and provide their name, standard PPE size or measurements, email, and password. Supabase adds the account as a Worker and saves the standard details to that employee's company profile. The email in **My profile** is the employee's sign-in email and is not separately editable there. If email confirmation is enabled, they must confirm their email before signing in.
+2. Give employees the company code or QR link. They can select **Make an account** and provide their name, standard PPE size or measurements, email, and password. Supabase adds the account as a Worker and saves the standard details to that employee's company profile. The email in **My profile** is the employee's sign-in email and is not separately editable there. If email confirmation is enabled, they must confirm their email before signing in.
 3. Assign additional company roles to existing employee accounts with their Supabase Auth user ID:
 
    ```sql
@@ -82,6 +86,7 @@ Safety managers and project managers can also maintain stock quantities, thresho
 - Submitting with required fields missing is blocked by browser form validation.
 - The photo must be a non-empty JPG, PNG, or WebP file no larger than 5 MB.
 - Account creation requires a valid company code and creates a Worker membership only. Elevated roles must be assigned by an administrator.
+- Company setup validates the company and first manager details, creates a company with a unique random code, saves the manager profile, and assigns the creator Project Manager access. The employee join QR code is generated locally and its link prefills the company code.
 - The profile displays the signed-in account email and saves employee name and standard PPE size for later requests.
 - Role selection exposes only memberships returned by the company authorization function; database policies and workflow functions re-check company and role access.
 - Sign-in and shared requests require Supabase configuration and a company membership.

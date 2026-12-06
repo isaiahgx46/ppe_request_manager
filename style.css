@@ -128,6 +128,120 @@ main {
   max-width: 650px;
 }
 
+.welcome-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.welcome-card {
+  min-height: 170px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--ink);
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.welcome-card:hover,
+.welcome-card:focus-visible {
+  border-color: #80a996;
+  box-shadow: 0 8px 22px rgb(26 56 41 / 9%);
+  transform: translateY(-2px);
+}
+
+.welcome-card .eyebrow {
+  margin: 0;
+}
+
+.welcome-card strong {
+  font-family: "Manrope", sans-serif;
+  font-size: 19px;
+}
+
+.welcome-card > span:last-child {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.welcome-card-primary {
+  background: #edf4ef;
+  border-color: #cbd9d0;
+}
+
+#company-setup-success h1 {
+  margin-bottom: 10px;
+  font-size: 30px;
+}
+
+.company-setup-summary {
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+
+.company-code-panel {
+  margin: 18px 0;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 9px 14px;
+  background: #f5f8f6;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.company-code-panel > span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.company-code-panel code {
+  overflow-wrap: anywhere;
+  color: var(--green-dark);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.company-code-panel .secondary-button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+}
+
+.company-join-link {
+  display: block;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+  color: var(--green);
+  font-size: 12px;
+}
+
+.company-qr-output {
+  width: fit-content;
+  max-width: 100%;
+  margin: 18px auto;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.company-qr-output canvas,
+.company-qr-output img {
+  display: block;
+  max-width: 100%;
+}
+
 .login-fields {
   display: grid;
   gap: 18px;
@@ -988,6 +1102,23 @@ footer {
 
   .form-card {
     padding: 23px 18px 20px;
+  }
+
+  .welcome-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-card {
+    min-height: 135px;
+  }
+
+  .company-code-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .company-code-panel .secondary-button {
+    grid-column: 1;
+    grid-row: auto;
   }
 
   .form-grid {

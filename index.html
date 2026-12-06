@@ -13,7 +13,7 @@
         <span class="brand-mark" aria-hidden="true">P</span>
         <span>PPE <strong>Request Manager</strong></span>
       </a>
-      <span id="header-label" class="header-label">Worker portal</span>
+      <span id="header-label" class="header-label">Company access</span>
       <div id="company-session" class="company-session" hidden>
         <span id="company-name"></span>
         <span id="company-role"></span>
@@ -22,7 +22,32 @@
     </header>
 
     <main>
-      <section id="login-view" aria-labelledby="login-title">
+      <section id="welcome-view" aria-labelledby="welcome-title">
+        <section class="intro">
+          <p class="eyebrow">PERSONAL PROTECTIVE EQUIPMENT</p>
+          <h1 id="welcome-title">PPE Request Manager</h1>
+          <p>One place for your company to request, review, and manage protective equipment.</p>
+        </section>
+        <div class="welcome-grid" aria-label="Choose how to continue">
+          <button id="welcome-login" class="welcome-card" type="button">
+            <span class="eyebrow">EMPLOYEE</span>
+            <strong>Log in</strong>
+            <span>Open your company workspace.</span>
+          </button>
+          <button id="welcome-signup" class="welcome-card" type="button">
+            <span class="eyebrow">JOIN A COMPANY</span>
+            <strong>Make an account</strong>
+            <span>Use your company code or scan its QR code.</span>
+          </button>
+          <button id="welcome-company-setup" class="welcome-card welcome-card-primary" type="button">
+            <span class="eyebrow">COMPANY ADMIN</span>
+            <strong>Set up a company</strong>
+            <span>Create a company workspace and employee join QR code.</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="login-view" aria-labelledby="login-title" hidden>
         <div id="signin-panel">
         <section class="intro">
           <p class="eyebrow">COMPANY PPE PORTAL</p>
@@ -74,6 +99,7 @@
           <div class="auth-switch">
             <span>New to this company?</span>
             <button id="show-signup" class="text-button" type="button">Create an account</button>
+            <button id="back-to-welcome-signin" class="text-button" type="button">Back</button>
           </div>
         </section>
         <p class="privacy-note">Company access codes allow worker registration only. Manager permissions must be assigned by your company administrator.</p>
@@ -140,9 +166,84 @@
             <div class="auth-switch">
               <span>Already have an account?</span>
               <button id="show-login" class="text-button" type="button">Sign in</button>
+              <button id="back-to-welcome-signup" class="text-button" type="button">Back</button>
             </div>
           </section>
           <p class="privacy-note">Your name and standard PPE size are saved to your company profile. Your email stays linked to your sign-in account.</p>
+        </section>
+
+        <section id="company-setup-panel" hidden>
+          <section class="intro">
+            <p class="eyebrow">COMPANY ONBOARDING</p>
+            <h1>Set up your company</h1>
+            <p>Create a company workspace. Your account will be its first Project Manager.</p>
+          </section>
+          <section class="form-card login-card" aria-labelledby="company-setup-title">
+            <div class="card-heading">
+              <div>
+                <p class="eyebrow">NEW COMPANY</p>
+                <h2 id="company-setup-title">Company and manager details</h2>
+              </div>
+            </div>
+            <div id="company-setup-message" class="notice" role="status" aria-live="polite" hidden></div>
+            <form id="company-setup-form">
+              <div class="login-fields">
+                <label class="field">
+                  <span>Company name <span aria-hidden="true">*</span></span>
+                  <input name="companyName" autocomplete="organization" maxlength="150" required>
+                </label>
+                <label class="field">
+                  <span>Your name <span aria-hidden="true">*</span></span>
+                  <input name="employeeName" autocomplete="name" maxlength="120" required>
+                </label>
+                <label class="field">
+                  <span>Your standard PPE size or measurements <span aria-hidden="true">*</span></span>
+                  <input name="defaultSize" maxlength="250" required>
+                </label>
+                <label class="field">
+                  <span>Manager email <span aria-hidden="true">*</span></span>
+                  <input name="email" type="email" autocomplete="email" required>
+                </label>
+                <label class="field">
+                  <span>Password <span aria-hidden="true">*</span></span>
+                  <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+                </label>
+                <label class="field">
+                  <span>Confirm password <span aria-hidden="true">*</span></span>
+                  <input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+                </label>
+              </div>
+              <div class="form-footer">
+                <p>The QR code lets employees join as Workers. It does not contain your password or grant manager access.</p>
+                <button id="company-setup-button" class="primary-button" type="submit">
+                  <span class="button-label">Create company</span>
+                  <span class="button-arrow" aria-hidden="true">&rarr;</span>
+                </button>
+              </div>
+            </form>
+            <div class="auth-switch">
+              <button id="back-to-welcome-company-setup" class="text-button" type="button">Back to options</button>
+              <button id="company-setup-login" class="text-button" type="button">Already have an account? Log in</button>
+            </div>
+          </section>
+        </section>
+
+        <section id="company-setup-success" class="form-card login-card" aria-labelledby="company-setup-success-title" hidden>
+          <p class="eyebrow">COMPANY CREATED</p>
+          <h1 id="company-setup-success-title">Your company is ready</h1>
+          <p id="created-company-name" class="company-setup-summary"></p>
+          <div class="company-code-panel">
+            <span>Company code</span>
+            <code id="company-code-value"></code>
+            <button id="copy-company-code" class="secondary-button" type="button">Copy code</button>
+          </div>
+          <div id="company-qr-notice" class="notice notice-info" role="status" aria-live="polite"></div>
+          <a id="company-join-link" class="company-join-link" hidden></a>
+          <div id="company-qr-output" class="company-qr-output" role="img" aria-label="Company employee join QR code" hidden></div>
+          <button id="copy-company-link" class="secondary-button" type="button" hidden>Copy employee join link</button>
+          <button id="download-company-qr" class="secondary-button" type="button" hidden>Download QR code</button>
+          <p class="privacy-note">If email confirmation is enabled, confirm the manager email before logging in. Share the QR code only with people who should join this company.</p>
+          <button id="company-setup-continue" class="primary-button" type="button">Continue to log in</button>
         </section>
       </section>
 
@@ -650,7 +751,8 @@
       <span>Protecting the people who build our communities.</span>
     </footer>
 
-    <script src="config.js"></script>
-    <script src="script.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous" defer></script>
+    <script src="config.js" defer></script>
+    <script src="script.js" defer></script>
   </body>
 </html>

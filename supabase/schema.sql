@@ -216,12 +216,39 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
+  signup_account_type text;
   signup_company_code text;
   signup_company_id uuid;
+  signup_company_name text;
   signup_employee_name text;
   signup_default_size text;
 begin
+  signup_account_type := lower(trim(coalesce(new.raw_user_meta_data ->> 'account_type', '')));
   signup_company_code := lower(trim(coalesce(new.raw_user_meta_data ->> 'company_code', '')));
+
+  if signup_account_type = 'company_setup' then
+    signup_company_name := trim(coalesce(new.raw_user_meta_data ->> 'company_name', ''));
+    signup_employee_name := trim(coalesce(new.raw_user_meta_data ->> 'employee_name', ''));
+    signup_default_size := trim(coalesce(new.raw_user_meta_data ->> 'default_size', ''));
+    if length(signup_company_name) not between 1 and 150
+      or signup_company_code !~ '^[a-z0-9][a-z0-9_-]{0,39}$'
+      or length(signup_employee_name) not between 1 and 120
+      or length(signup_default_size) not between 1 and 250 then
+      raise exception 'Valid company and manager details are required';
+    end if;
+
+    insert into public.companies (company_name, company_code)
+    values (signup_company_name, signup_company_code)
+    returning company_id into signup_company_id;
+
+    insert into public.company_members (company_id, user_id, role)
+    values (signup_company_id, new.id, 'project_manager');
+
+    insert into public.employee_profiles (company_id, user_id, employee_name, default_size)
+    values (signup_company_id, new.id, signup_employee_name, signup_default_size);
+    return new;
+  end if;
+
   if signup_company_code = '' then
     return new;
   end if;
