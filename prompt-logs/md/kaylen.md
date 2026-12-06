@@ -25,3 +25,21 @@
 > supabase/schema.sql
 > README.md
 > prompt-logs/md/kaylen.md
+
+## Request tracking
+
+**Date and time:** 2026-12-06 14:25:45 -07:00
+
+**Prompt:**
+> keep working on it please
+
+**Summary of response:**
+> Added a worker request-tracking view that looks up a request by its ID and displays PPE type, quantity, current status, submission time, and status history without exposing employee details or photos. Added a private status-history table, automatic status-change recording, and a restricted Supabase tracking function. Updated setup and usage instructions.
+
+**Files changed:**
+> index.html
+> style.css
+> script.js
+> supabase/schema.sql
+> README.md
+> prompt-logs/md/kaylen.md

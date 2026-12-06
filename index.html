@@ -17,6 +17,12 @@
     </header>
 
     <main>
+      <nav class="portal-nav" aria-label="Worker portal">
+        <button id="request-tab" type="button" aria-controls="request-view" aria-pressed="true">New request</button>
+        <button id="tracking-tab" type="button" aria-controls="tracking-view" aria-pressed="false">Track request</button>
+      </nav>
+
+      <div id="request-view">
       <section class="intro" aria-labelledby="page-title">
         <p class="eyebrow">SAFETY STARTS WITH THE RIGHT GEAR</p>
         <h1 id="page-title">Request replacement PPE</h1>
@@ -130,6 +136,81 @@
       </section>
 
       <p class="privacy-note">Only submit work-related PPE information. Do not include medical or other sensitive personal details.</p>
+      </div>
+
+      <section id="tracking-view" aria-labelledby="tracking-title" hidden>
+        <section class="intro">
+          <p class="eyebrow">REQUEST HISTORY</p>
+          <h1 id="tracking-title">Track your request</h1>
+          <p>Enter the request ID you received after submitting. Keep the ID private so only people you share it with can look up its status.</p>
+        </section>
+
+        <section class="form-card tracking-card" aria-labelledby="tracking-form-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">WORKER PORTAL</p>
+              <h2 id="tracking-form-title">Find a request</h2>
+            </div>
+          </div>
+
+          <div id="tracking-setup-notice" class="notice notice-info" role="status" hidden></div>
+          <div id="tracking-message" class="notice" role="status" aria-live="polite" hidden></div>
+
+          <form id="tracking-form">
+            <div class="field">
+              <label for="tracking-id">Request ID <span aria-hidden="true">*</span></label>
+              <div class="tracking-controls">
+                <input
+                  id="tracking-id"
+                  name="requestId"
+                  type="text"
+                  inputmode="text"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+                  title="Enter the full request ID, for example 123e4567-e89b-12d3-a456-426614174000."
+                  required
+                >
+                <button id="track-button" class="primary-button" type="submit">
+                  <span class="button-label">Track request</span>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <section id="tracking-result" class="tracking-result" aria-live="polite" hidden>
+            <div class="tracking-result-heading">
+              <div>
+                <p class="eyebrow">CURRENT STATUS</p>
+                <h2 id="tracked-ppe-type"></h2>
+              </div>
+              <span id="tracked-status" class="status-pill"></span>
+            </div>
+
+            <div class="tracking-summary">
+              <div>
+                <span>REQUEST ID</span>
+                <code id="tracked-request-id"></code>
+              </div>
+              <div>
+                <span>SUBMITTED</span>
+                <time id="tracked-submitted-at"></time>
+              </div>
+              <div>
+                <span>QUANTITY</span>
+                <strong id="tracked-quantity"></strong>
+              </div>
+            </div>
+
+            <div class="status-history">
+              <h3>Status history</h3>
+              <ol id="status-history-list"></ol>
+            </div>
+          </section>
+        </section>
+        <p class="privacy-note">Request tracking displays status and PPE details only. Employee names, request explanations, and photos are not shown here.</p>
+      </section>
     </main>
 
     <footer>
