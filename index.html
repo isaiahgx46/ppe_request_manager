@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#172b26">
+    <title>PPE Request Manager</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="PPE Request Manager home">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>PPE <strong>Request Manager</strong></span>
+      </a>
+      <span class="header-label">Worker portal</span>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">SAFETY STARTS WITH THE RIGHT GEAR</p>
+        <h1 id="page-title">Request replacement PPE</h1>
+        <p>Tell us what needs replacing. Your supervisor will review the request and follow up on its status.</p>
+      </section>
+
+      <section class="form-card" aria-labelledby="form-title">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">NEW REQUEST</p>
+            <h2 id="form-title">Request details</h2>
+          </div>
+          <span class="required-note"><span aria-hidden="true">*</span> Required</span>
+        </div>
+
+        <div id="setup-notice" class="notice notice-info" role="status" hidden></div>
+        <div id="form-message" class="notice" role="status" aria-live="polite" hidden></div>
+
+        <form id="request-form">
+          <div class="form-grid">
+            <label class="field">
+              <span>Employee name <span aria-hidden="true">*</span></span>
+              <input name="employeeName" autocomplete="name" maxlength="120" required>
+            </label>
+
+            <label class="field">
+              <span>PPE type <span aria-hidden="true">*</span></span>
+              <select name="ppeType" required>
+                <option value="">Select PPE type</option>
+                <option>Hard Hat</option>
+                <option>Safety Glasses</option>
+                <option>Gloves</option>
+                <option>Vest</option>
+                <option>Hearing Protection</option>
+                <option>Other</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Quantity needed <span aria-hidden="true">*</span></span>
+              <input name="quantity" type="number" min="1" step="1" inputmode="numeric" required>
+            </label>
+
+            <label class="field">
+              <span>Urgency <span aria-hidden="true">*</span></span>
+              <select name="urgency" required>
+                <option value="">Select urgency</option>
+                <option>Low</option>
+                <option>Normal</option>
+                <option>High</option>
+                <option>Urgent</option>
+              </select>
+            </label>
+
+            <label class="field field-wide">
+              <span>What is the condition of your current PPE? <span aria-hidden="true">*</span></span>
+              <textarea name="conditionDescription" rows="3" maxlength="2000" required></textarea>
+            </label>
+
+            <label class="field">
+              <span>Size or measurements <span aria-hidden="true">*</span></span>
+              <input name="sizeInfo" maxlength="250" required>
+            </label>
+
+            <label class="field">
+              <span>Was replacement PPE taken from current stock? <span aria-hidden="true">*</span></span>
+              <select name="takenFromStock" required>
+                <option value="">Select an answer</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+              </select>
+            </label>
+
+            <label class="field field-wide">
+              <span>Reason for request <span aria-hidden="true">*</span></span>
+              <textarea name="reason" rows="3" maxlength="2000" required></textarea>
+            </label>
+
+            <label class="field field-wide">
+              <span>Task being performed when PPE was damaged or worn <span aria-hidden="true">*</span></span>
+              <textarea name="taskPerformed" rows="2" maxlength="2000" required></textarea>
+            </label>
+
+            <label class="field field-wide">
+              <span>Photo of current PPE <span aria-hidden="true">*</span></span>
+              <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+              <span class="field-hint">JPG, PNG, or WebP. Maximum file size: 5 MB.</span>
+            </label>
+          </div>
+
+          <div class="form-footer">
+            <p>Your request is sent to shared storage when submitted.</p>
+            <button id="submit-button" type="submit">
+              <span class="button-label">Submit request</span>
+              <span class="button-arrow" aria-hidden="true">&rarr;</span>
+            </button>
+          </div>
+        </form>
+
+        <section id="confirmation" class="confirmation" aria-live="polite" hidden>
+          <span class="confirmation-icon" aria-hidden="true">&#10003;</span>
+          <div>
+            <p class="eyebrow">REQUEST RECEIVED</p>
+            <h2>Your request has been submitted</h2>
+            <p>Keep this ID to track your request:</p>
+            <code id="request-id"></code>
+            <p class="confirmation-status">Status: <strong>Pending</strong></p>
+          </div>
+          <button id="new-request" class="secondary-button" type="button">Submit another request</button>
+        </section>
+      </section>
+
+      <p class="privacy-note">Only submit work-related PPE information. Do not include medical or other sensitive personal details.</p>
+    </main>
+
+    <footer>
+      <span>PPE Request Manager</span>
+      <span>Protecting the people who build our communities.</span>
+    </footer>
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
