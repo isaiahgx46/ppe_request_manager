@@ -13,14 +13,328 @@
         <span class="brand-mark" aria-hidden="true">P</span>
         <span>PPE <strong>Request Manager</strong></span>
       </a>
-      <span class="header-label">Worker portal</span>
+      <span id="header-label" class="header-label">Worker portal</span>
+      <div id="company-session" class="company-session" hidden>
+        <span id="company-name"></span>
+        <span id="company-role"></span>
+        <button id="sign-out" class="secondary-button" type="button">Sign out</button>
+      </div>
     </header>
 
     <main>
-      <nav class="portal-nav" aria-label="Worker portal">
+      <section id="login-view" aria-labelledby="login-title">
+        <div id="signin-panel">
+        <section class="intro">
+          <p class="eyebrow">COMPANY PPE PORTAL</p>
+          <h1 id="login-title">Sign in to your company</h1>
+          <p>Enter your company code and your individual employee account to access your company’s PPE requests.</p>
+        </section>
+
+        <section class="form-card login-card" aria-labelledby="login-form-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">SECURE SIGN IN</p>
+              <h2 id="login-form-title">Company login</h2>
+            </div>
+          </div>
+          <div id="login-setup-notice" class="notice notice-info" role="status" hidden></div>
+          <div id="login-message" class="notice" role="status" aria-live="polite" hidden></div>
+
+          <form id="login-form">
+            <div class="login-fields">
+              <label class="field">
+                <span>Company code <span aria-hidden="true">*</span></span>
+                <input
+                  name="companyCode"
+                  autocomplete="organization"
+                  autocapitalize="none"
+                  pattern="[a-zA-Z0-9][a-zA-Z0-9_\x2d]{0,39}"
+                  title="Use the company code provided by your company administrator."
+                  maxlength="40"
+                  required
+                >
+              </label>
+              <label class="field">
+                <span>Employee email <span aria-hidden="true">*</span></span>
+                <input name="email" type="email" autocomplete="username" required>
+              </label>
+              <label class="field">
+                <span>Password <span aria-hidden="true">*</span></span>
+                <input name="password" type="password" autocomplete="current-password" required>
+              </label>
+            </div>
+            <div class="form-footer">
+              <p>Use your company access code to create a Worker account.</p>
+              <button id="login-button" class="primary-button" type="submit">
+                <span class="button-label">Sign in</span>
+                <span class="button-arrow" aria-hidden="true">&rarr;</span>
+              </button>
+            </div>
+          </form>
+          <div class="auth-switch">
+            <span>New to this company?</span>
+            <button id="show-signup" class="text-button" type="button">Create an account</button>
+          </div>
+        </section>
+        <p class="privacy-note">Company access codes allow worker registration only. Manager permissions must be assigned by your company administrator.</p>
+        </div>
+
+        <section id="signup-panel" hidden>
+          <section class="intro">
+            <p class="eyebrow">JOIN YOUR COMPANY</p>
+            <h1>Create an employee account</h1>
+            <p>Use your company’s access code to create an individual worker account.</p>
+          </section>
+
+          <section class="form-card login-card" aria-labelledby="signup-form-title">
+            <div class="card-heading">
+              <div>
+                <p class="eyebrow">NEW ACCOUNT</p>
+                <h2 id="signup-form-title">Your details</h2>
+              </div>
+            </div>
+            <div id="signup-message" class="notice" role="status" aria-live="polite" hidden></div>
+
+            <form id="signup-form">
+              <div class="login-fields">
+                <label class="field">
+                  <span>Company access code <span aria-hidden="true">*</span></span>
+                  <input
+                    name="companyCode"
+                    autocomplete="organization"
+                    autocapitalize="none"
+                    pattern="[a-zA-Z0-9][a-zA-Z0-9_\x2d]{0,39}"
+                    maxlength="40"
+                    required
+                  >
+                </label>
+                <label class="field">
+                  <span>Employee name <span aria-hidden="true">*</span></span>
+                  <input name="employeeName" autocomplete="name" maxlength="120" required>
+                </label>
+                <label class="field">
+                  <span>Standard PPE size or measurements <span aria-hidden="true">*</span></span>
+                  <input name="defaultSize" maxlength="250" placeholder="For example: Large, 7 1/4, or 10.5" required>
+                </label>
+                <label class="field">
+                  <span>Employee email <span aria-hidden="true">*</span></span>
+                  <input name="email" type="email" autocomplete="email" required>
+                </label>
+                <label class="field">
+                  <span>Password <span aria-hidden="true">*</span></span>
+                  <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+                </label>
+                <label class="field">
+                  <span>Confirm password <span aria-hidden="true">*</span></span>
+                  <input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+                </label>
+              </div>
+              <div class="form-footer">
+                <p>New accounts receive Worker access. Ask an administrator if you need a manager role.</p>
+                <button id="signup-button" class="primary-button" type="submit">
+                  <span class="button-label">Create account</span>
+                  <span class="button-arrow" aria-hidden="true">&rarr;</span>
+                </button>
+              </div>
+            </form>
+            <div class="auth-switch">
+              <span>Already have an account?</span>
+              <button id="show-login" class="text-button" type="button">Sign in</button>
+            </div>
+          </section>
+          <p class="privacy-note">Your name and standard PPE size are saved to your company profile and prefilled on future requests.</p>
+        </section>
+      </section>
+
+      <section id="role-view" aria-labelledby="role-title" hidden>
+        <section class="intro">
+          <p class="eyebrow">COMPANY ACCESS</p>
+          <h1 id="role-title">Choose your role</h1>
+          <p id="role-company-label"></p>
+        </section>
+        <section class="form-card login-card" aria-labelledby="role-form-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">YOUR ASSIGNED ACCESS</p>
+              <h2 id="role-form-title">Continue to your workspace</h2>
+            </div>
+          </div>
+          <div id="role-message" class="notice" role="status" aria-live="polite" hidden></div>
+          <form id="role-form">
+            <label class="field">
+              <span>Person type <span aria-hidden="true">*</span></span>
+              <select id="role-select" name="role" required></select>
+            </label>
+            <div class="form-footer">
+              <p>Only roles assigned to your account can be selected.</p>
+              <button class="primary-button" type="submit">
+                <span class="button-label">Continue</span>
+                <span class="button-arrow" aria-hidden="true">&rarr;</span>
+              </button>
+            </div>
+          </form>
+          <button id="role-sign-out" class="secondary-button" type="button">Use a different login</button>
+        </section>
+      </section>
+
+      <div id="app-view" hidden>
+      <nav id="worker-nav" class="portal-nav" aria-label="Worker portal">
         <button id="request-tab" type="button" aria-controls="request-view" aria-pressed="true">New request</button>
         <button id="tracking-tab" type="button" aria-controls="tracking-view" aria-pressed="false">Track request</button>
+        <button id="profile-tab" type="button" aria-controls="profile-view" aria-pressed="false">My profile</button>
       </nav>
+      <nav id="manager-nav" class="portal-nav" aria-label="Management portal" hidden>
+        <button id="manager-requests-tab" type="button" aria-controls="manager-requests-view" aria-pressed="true">Requests</button>
+        <button id="inventory-tab" type="button" aria-controls="inventory-view" aria-pressed="false" hidden>Inventory</button>
+        <button id="reports-tab" type="button" aria-controls="reports-view" aria-pressed="false" hidden>Reports</button>
+        <button id="manager-profile-tab" type="button" aria-controls="profile-view" aria-pressed="false">My profile</button>
+      </nav>
+
+      <section id="manager-requests-view" aria-labelledby="manager-requests-title" hidden>
+        <section class="intro">
+          <p class="eyebrow">COMPANY WORKFLOW</p>
+          <h1 id="manager-requests-title">PPE requests</h1>
+          <p>Review and update requests for your company. Actions are recorded in each request's status history.</p>
+        </section>
+        <section class="form-card" aria-labelledby="manager-request-list-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">REQUEST QUEUE</p>
+              <h2 id="manager-request-list-title">Company requests</h2>
+            </div>
+            <button id="refresh-requests" class="secondary-button" type="button">Refresh</button>
+          </div>
+          <div id="manager-requests-message" class="notice" role="status" aria-live="polite" hidden></div>
+          <div id="manager-requests-list" class="manager-list"></div>
+        </section>
+      </section>
+
+      <section id="inventory-view" aria-labelledby="inventory-title" hidden>
+        <section class="intro">
+          <p class="eyebrow">SAFETY STOCK CONTROL</p>
+          <h1 id="inventory-title">PPE inventory</h1>
+          <p>Maintain available stock, thresholds, and planning settings for your company.</p>
+        </section>
+        <section class="form-card" aria-labelledby="inventory-form-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">INVENTORY SETTINGS</p>
+              <h2 id="inventory-form-title">Add or update an item</h2>
+            </div>
+          </div>
+          <div id="inventory-message" class="notice" role="status" aria-live="polite" hidden></div>
+          <form id="inventory-form">
+            <div class="form-grid">
+              <label class="field">
+                <span>PPE type <span aria-hidden="true">*</span></span>
+                <select name="ppeType" required>
+                  <option value="">Select PPE type</option>
+                  <option>Hard Hat</option>
+                  <option>Safety Glasses</option>
+                  <option>Gloves</option>
+                  <option>Vest</option>
+                  <option>Hearing Protection</option>
+                  <option>Other</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Current stock <span aria-hidden="true">*</span></span>
+                <input name="stockQuantity" type="number" min="0" step="1" required>
+              </label>
+              <label class="field">
+                <span>Minimum stock threshold <span aria-hidden="true">*</span></span>
+                <input name="minimumThreshold" type="number" min="0" step="1" required>
+              </label>
+              <label class="field">
+                <span>Planning lead time (days) <span aria-hidden="true">*</span></span>
+                <input name="planningLeadTimeDays" type="number" min="0" step="1" value="14" required>
+              </label>
+              <label class="field">
+                <span>Safety stock quantity <span aria-hidden="true">*</span></span>
+                <input name="safetyStockQuantity" type="number" min="0" step="1" value="0" required>
+              </label>
+              <label class="field">
+                <span>Stock location</span>
+                <input name="location" maxlength="120">
+              </label>
+            </div>
+            <div class="form-footer">
+              <p>Current stock cannot be negative. Low stock is flagged at or below the threshold.</p>
+              <button class="primary-button" type="submit">
+                <span class="button-label">Save inventory</span>
+              </button>
+            </div>
+          </form>
+        </section>
+        <section class="form-card inventory-table-card" aria-labelledby="inventory-list-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">STOCK LEVELS</p>
+              <h2 id="inventory-list-title">Current inventory</h2>
+            </div>
+            <button id="refresh-inventory" class="secondary-button" type="button">Refresh</button>
+          </div>
+          <div id="inventory-list-message" class="notice" role="status" aria-live="polite" hidden></div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">PPE item</th>
+                  <th scope="col">Stock</th>
+                  <th scope="col">Minimum</th>
+                  <th scope="col">Location</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-list"></tbody>
+            </table>
+          </div>
+          <form id="restock-form" class="restock-form">
+            <h3>Record an incoming delivery</h3>
+            <div class="tracking-controls">
+              <label class="field">
+                <span>PPE type</span>
+                <select name="ppeType" required>
+                  <option value="">Select PPE type</option>
+                  <option>Hard Hat</option>
+                  <option>Safety Glasses</option>
+                  <option>Gloves</option>
+                  <option>Vest</option>
+                  <option>Hearing Protection</option>
+                  <option>Other</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Quantity received</span>
+                <input name="quantity" type="number" min="1" step="1" required>
+              </label>
+              <button class="primary-button" type="submit">
+                <span class="button-label">Record delivery</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      </section>
+
+      <section id="reports-view" aria-labelledby="reports-title" hidden>
+        <section class="intro">
+          <p class="eyebrow">USAGE AND RESTOCKING</p>
+          <h1 id="reports-title">PPE reports</h1>
+          <p>Review request activity, issued PPE, stock coverage, and advisory restocking recommendations.</p>
+        </section>
+        <section class="form-card" aria-labelledby="reports-content-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">COMPANY SUMMARY</p>
+              <h2 id="reports-content-title">Usage and demand forecast</h2>
+            </div>
+            <button id="refresh-reports" class="secondary-button" type="button">Refresh</button>
+          </div>
+          <div id="reports-message" class="notice" role="status" aria-live="polite" hidden></div>
+          <div id="reports-content" class="reports-grid"></div>
+          <p class="privacy-note">Recommendations are advisory only. Authorized managers make purchasing decisions; the app does not place orders.</p>
+        </section>
+      </section>
 
       <div id="request-view">
       <section class="intro" aria-labelledby="page-title">
@@ -131,6 +445,7 @@
             <code id="request-id"></code>
             <p class="confirmation-status">Status: <strong>Pending</strong></p>
           </div>
+          <button id="print-request-button" class="secondary-button" type="button">Print or save request as PDF</button>
           <button id="new-request" class="secondary-button" type="button">Submit another request</button>
         </section>
       </section>
@@ -210,6 +525,62 @@
           </section>
         </section>
         <p class="privacy-note">Request tracking displays status and PPE details only. Employee names, request explanations, and photos are not shown here.</p>
+      </section>
+
+      <section id="profile-view" aria-labelledby="profile-title" hidden>
+        <section class="intro">
+          <p class="eyebrow">YOUR SAVED DETAILS</p>
+          <h1 id="profile-title">My profile</h1>
+          <p>Save your usual employee name and PPE size so they are ready on your next request.</p>
+        </section>
+        <section class="form-card login-card" aria-labelledby="profile-form-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">EMPLOYEE PROFILE</p>
+              <h2 id="profile-form-title">Standard request details</h2>
+            </div>
+          </div>
+          <div id="profile-message" class="notice" role="status" aria-live="polite" hidden></div>
+          <form id="profile-form">
+            <div class="login-fields">
+              <label class="field">
+                <span>Employee name <span aria-hidden="true">*</span></span>
+                <input name="employeeName" autocomplete="name" maxlength="120" required>
+              </label>
+              <label class="field">
+                <span>Standard PPE size or measurements <span aria-hidden="true">*</span></span>
+                <input name="defaultSize" maxlength="250" required>
+              </label>
+            </div>
+            <div class="form-footer">
+              <p>These details prefill your next request and can be changed before submission.</p>
+              <button id="save-profile-button" class="primary-button" type="submit">
+                <span class="button-label">Save profile</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      </section>
+      </div>
+      <section id="print-request" class="print-request" aria-labelledby="print-request-title" hidden>
+        <p class="eyebrow">PPE REQUEST FORM</p>
+        <h1 id="print-request-title">Replacement PPE request</h1>
+        <p>Company: <strong id="print-company"></strong></p>
+        <p>Request ID: <code id="print-request-id"></code></p>
+        <p>Submitted: <time id="print-submitted-at"></time></p>
+        <p>Status: <strong>Pending</strong></p>
+        <dl>
+          <dt>Employee name</dt><dd id="print-employee-name"></dd>
+          <dt>PPE type</dt><dd id="print-ppe-type"></dd>
+          <dt>Quantity</dt><dd id="print-quantity"></dd>
+          <dt>Urgency</dt><dd id="print-urgency"></dd>
+          <dt>Size or measurements</dt><dd id="print-size-info"></dd>
+          <dt>Condition</dt><dd id="print-condition"></dd>
+          <dt>Reason</dt><dd id="print-reason"></dd>
+          <dt>Task being performed</dt><dd id="print-task"></dd>
+          <dt>Taken from stock</dt><dd id="print-taken-from-stock"></dd>
+        </dl>
+        <p class="print-note">This receipt does not include the attached photo. Keep the request ID private.</p>
       </section>
     </main>
 
