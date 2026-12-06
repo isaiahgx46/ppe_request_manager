@@ -168,3 +168,21 @@
 > supabase/schema.sql
 > README.md
 > prompt-logs/md/kaylen.md
+
+## Company-chosen access code
+
+**Date and time:** 2026-12-06 15:32:05 -07:00
+
+**Prompt:**
+> can you make it so the company acces code is made by the company
+
+**Summary of response:**
+> Updated company setup so the company chooses its own unique access code instead of receiving a random one. The code is normalized to lowercase, validated against the supported format, included in the employee QR link, and duplicate codes receive a clear error. Updated the spec and setup instructions.
+
+**Files changed:**
+> index.html
+> script.js
+> supabase/schema.sql
+> README.md
+> spec.md
+> prompt-logs/md/kaylen.md

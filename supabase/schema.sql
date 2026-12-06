@@ -237,9 +237,13 @@ begin
       raise exception 'Valid company and manager details are required';
     end if;
 
-    insert into public.companies (company_name, company_code)
-    values (signup_company_name, signup_company_code)
-    returning company_id into signup_company_id;
+    begin
+      insert into public.companies (company_name, company_code)
+      values (signup_company_name, signup_company_code)
+      returning company_id into signup_company_id;
+    exception when unique_violation then
+      raise exception 'Company access code is already in use. Choose a different code.';
+    end;
 
     insert into public.company_members (company_id, user_id, role)
     values (signup_company_id, new.id, 'project_manager');

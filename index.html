@@ -225,6 +225,21 @@
                   <span>Company name <span aria-hidden="true">*</span></span>
                   <input name="companyName" autocomplete="organization" maxlength="150" required>
                 </label>
+                <label class="field field-wide">
+                  <span>Choose your company access code <span aria-hidden="true">*</span></span>
+                  <input
+                    name="companyCode"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    maxlength="40"
+                    pattern="[a-zA-Z0-9][a-zA-Z0-9_\x2d]{0,39}"
+                    placeholder="northstar-construction"
+                    title="Use 1–40 letters, numbers, hyphens, or underscores. Start with a letter or number."
+                    required
+                  >
+                  <span class="field-hint">Choose a memorable code employees can enter. Use letters, numbers, hyphens, or underscores; it must be unique. Codes are saved in lowercase.</span>
+                </label>
                 <label class="field">
                   <span>Your name <span aria-hidden="true">*</span></span>
                   <input name="employeeName" autocomplete="name" maxlength="120" required>

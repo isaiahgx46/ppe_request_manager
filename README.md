@@ -19,9 +19,9 @@ Only the Supabase **anon/public** key belongs in this browser app. Never put a s
 
 ### Set up a company and its users
 
-The welcome page offers **Log in**, **Make an account**, and **Set up a company**. A company manager can create a workspace in the app by entering the company name, their employee details, email, and password. The signup trigger creates the company, saves the manager's employee profile, and assigns the creator the **Project Manager** role. If email confirmation is enabled, confirm the manager email before signing in.
+The welcome page offers **Log in**, **Make an account**, and **Set up a company**. A company manager can create a workspace in the app by entering the company name, a company-chosen access code, their employee details, email, and password. The access code must be unique; use 1–40 letters, numbers, hyphens, or underscores, starting with a letter or number. It is saved in lowercase. The signup trigger creates the company, saves the manager's employee profile, and assigns the creator the **Project Manager** role. If email confirmation is enabled, confirm the manager email before signing in.
 
-Company setup generates a unique company code and an employee join link. The app builds the QR code in the browser; it does not send the code to a QR-generation service. The QR link opens the app with that company code prefilled, and new accounts created with it join as **Workers**. Share the code or QR only with employees. For a hosted site, the app uses its current HTTPS address. When developing locally, set `publicAppUrl` in `config.js` to the company's deployed HTTPS app address to create a shareable link; a `file://` address cannot be used for employee onboarding.
+Company setup uses the code chosen by the company to create its employee join link. The app builds the QR code in the browser; it does not send the code to a QR-generation service. The QR link opens the app with that company code prefilled, and new accounts created with it join as **Workers**. Share the code or QR only with employees. For a hosted site, the app uses its current HTTPS address. When developing locally, set `publicAppUrl` in `config.js` to the company's deployed HTTPS app address to create a shareable link; a `file://` address cannot be used for employee onboarding.
 
 Only a project administrator should assign elevated roles to other accounts. The company access code does not grant manager permissions. Administrators can continue to create a company directly in Supabase:
 
@@ -86,7 +86,7 @@ Safety managers and project managers can also maintain stock quantities, thresho
 - Submitting with required fields missing is blocked by browser form validation.
 - The photo must be a non-empty JPG, PNG, or WebP file no larger than 5 MB.
 - Account creation requires a valid company code and creates a Worker membership only. Elevated roles must be assigned by an administrator.
-- Company setup validates the company and first manager details, creates a company with a unique random code, saves the manager profile, and assigns the creator Project Manager access. The employee join QR code is generated locally and its link prefills the company code.
+- Company setup validates the company-chosen unique code and first manager details, saves the manager profile, and assigns the creator Project Manager access. The employee join QR code is generated locally and its link prefills the chosen company code.
 - The profile displays the signed-in account email and saves employee name and standard PPE size for later requests.
 - Role selection exposes only memberships returned by the company authorization function; database policies and workflow functions re-check company and role access.
 - Sign-in and shared requests require Supabase configuration and a company membership.
