@@ -44,6 +44,32 @@
 > README.md
 > prompt-logs/md/kaylen.md
 
+## In-app request details and email notifications
+
+**Date and time:** 2026-12-06 14:59:15 -07:00
+
+**Prompt:**
+> can you make it so the manager can also see the request form from the app and that it is just sent internally through the app in addition to like a followup email
+>
+> so a persons email should also be included in the personal info section
+
+**Clarifications:**
+> Send the automatic follow-up email to both the worker and the company's managers using a Supabase Edge Function and Resend.
+> Include the signed-in employee email in the personal information section.
+
+**Summary of response:**
+> Added an in-app full request view for company managers with the submitted details, employee email, private PPE photo, and status history. New request submissions remain saved internally and trigger a server-side email to the worker and assigned company managers. The worker sees email delivery errors separately from request success and can retry. Added request submitter ownership checks, a manager-only details RPC, Edge Function setup documentation, and the signed-in account email as a read-only field in My profile. Email delivery and live Supabase policies still require project configuration.
+
+**Files changed:**
+> index.html
+> style.css
+> script.js
+> supabase/schema.sql
+> supabase/functions/send-request-notification/index.ts
+> README.md
+> spec.md
+> prompt-logs/md/kaylen.md
+
 ## Request tracking
 
 **Date and time:** 2026-12-06 14:25:45 -07:00

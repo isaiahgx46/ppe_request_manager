@@ -47,6 +47,11 @@ const restockForm = document.querySelector("#restock-form");
 const reportsMessage = document.querySelector("#reports-message");
 const reportsContent = document.querySelector("#reports-content");
 const refreshRequestsButton = document.querySelector("#refresh-requests");
+const managerRequestDialog = document.querySelector("#manager-request-dialog");
+const closeManagerRequestDialogButton = document.querySelector("#close-manager-request-dialog");
+const managerRequestDialogMessage = document.querySelector("#manager-request-dialog-message");
+const managerRequestPhoto = document.querySelector("#manager-request-photo");
+const managerRequestHistory = document.querySelector("#manager-request-history");
 const refreshInventoryButton = document.querySelector("#refresh-inventory");
 const refreshReportsButton = document.querySelector("#refresh-reports");
 const formMessage = document.querySelector("#form-message");
@@ -54,6 +59,8 @@ const setupNotice = document.querySelector("#setup-notice");
 const submitButton = document.querySelector("#submit-button");
 const confirmation = document.querySelector("#confirmation");
 const requestIdOutput = document.querySelector("#request-id");
+const requestEmailMessage = document.querySelector("#request-email-message");
+const retryRequestEmailButton = document.querySelector("#retry-request-email");
 const newRequestButton = document.querySelector("#new-request");
 const printRequestButton = document.querySelector("#print-request-button");
 const printRequestView = document.querySelector("#print-request");
@@ -89,6 +96,8 @@ const statusHistoryList = document.querySelector("#status-history-list");
 let authSession = null;
 let activeCompany = null;
 let pendingCompany = null;
+let lastSubmittedRequestId = null;
+const managerRequestsById = new Map();
 const roleLabels = {
   worker: "Worker",
   supervisor: "Supervisor",
@@ -320,6 +329,9 @@ function showAuthenticatedApp(company) {
   companyRoleOutput.textContent = roleLabels[company.role];
   companySession.hidden = false;
   const profile = company.profile || { employee_name: "", default_size: "" };
+  profileForm.elements.email.value = authSession && authSession.user && authSession.user.email
+    ? authSession.user.email
+    : "";
   profileForm.elements.employeeName.value = profile.employee_name;
   profileForm.elements.defaultSize.value = profile.default_size;
   fillRequestProfile(profile);
@@ -635,9 +647,7 @@ function createRequestCard(request) {
 
   const actions = document.createElement("div");
   actions.className = "request-card-actions";
-  const photoButton = requestActionButton("View photo", "view-photo", request.request_id);
-  photoButton.dataset.photoPath = request.photo_path;
-  actions.append(photoButton);
+  actions.append(requestActionButton("View submitted form", "view-form", request.request_id));
   if (request.status === "Pending") {
     actions.append(
       requestActionButton("Approve", "approve", request.request_id),
@@ -702,12 +712,15 @@ async function loadManagerRequests() {
       throw new Error("The request service returned an invalid list.");
     }
     if (requests.length === 0) {
+      managerRequestsById.clear();
       const empty = document.createElement("p");
       empty.className = "empty-state";
       empty.textContent = "There are no requests for this company yet.";
       managerRequestsList.append(empty);
       return;
     }
+    managerRequestsById.clear();
+    requests.forEach((request) => managerRequestsById.set(request.request_id, request));
     managerRequestsList.replaceChildren(...requests.map(createRequestCard));
   } catch (error) {
     showManagerRequestsMessage(error.message || "Requests could not be loaded.", "error");
@@ -747,7 +760,7 @@ async function updateRequestWorkflow(requestId, action) {
   return result;
 }
 
-async function openRequestPhoto(path, button) {
+async function getSignedRequestPhotoUrl(path) {
   const config = getSupabaseConfig();
   if (!config || !authSession || !activeCompany) {
     throw new Error("Sign in to your company before viewing request photos.");
@@ -785,12 +798,126 @@ async function openRequestPhoto(path, button) {
   const photoUrl = result.signedURL.startsWith("http")
     ? result.signedURL
     : `${config.baseUrl}/storage/v1${result.signedURL.startsWith("/") ? result.signedURL : `/${result.signedURL}`}`;
-  const link = document.createElement("a");
-  link.href = photoUrl;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  link.textContent = "Open photo";
-  button.replaceWith(link);
+  return photoUrl;
+}
+
+function showManagerRequestDialogMessage(message, type) {
+  managerRequestDialogMessage.textContent = message;
+  managerRequestDialogMessage.className = `notice notice-${type}`;
+  managerRequestDialogMessage.hidden = false;
+}
+
+function renderManagerRequestHistory(entries) {
+  if (!Array.isArray(entries)) {
+    throw new Error("The request service returned invalid status history.");
+  }
+  const items = entries.map((entry) => {
+    if (
+      !entry || typeof entry !== "object"
+      || typeof entry.status !== "string"
+      || typeof entry.changed_at !== "string"
+    ) {
+      throw new Error("The request service returned invalid status history.");
+    }
+    const item = document.createElement("li");
+    const status = document.createElement("strong");
+    const changedAt = document.createElement("time");
+    status.textContent = entry.status;
+    changedAt.dateTime = entry.changed_at;
+    changedAt.textContent = formatDateTime(entry.changed_at);
+    item.append(status, changedAt);
+    return item;
+  });
+  if (items.length === 0) {
+    const empty = document.createElement("li");
+    empty.textContent = "No status changes have been recorded yet.";
+    items.push(empty);
+  }
+  managerRequestHistory.replaceChildren(...items);
+}
+
+async function showManagerRequestDetails(request) {
+  const fields = {
+    "manager-detail-request-id": request.request_id,
+    "manager-detail-submitted": formatDateTime(request.created_at),
+    "manager-detail-employee": request.employee_name,
+    "manager-detail-status": request.status,
+    "manager-detail-ppe-type": request.ppe_type,
+    "manager-detail-quantity": String(request.quantity),
+    "manager-detail-urgency": request.urgency,
+    "manager-detail-size": request.size_info,
+    "manager-detail-condition": request.condition_description,
+    "manager-detail-reason": request.reason,
+    "manager-detail-task": request.task_performed,
+    "manager-detail-stock": request.taken_from_stock ? "Yes" : "No"
+  };
+  for (const [id, value] of Object.entries(fields)) {
+    const element = document.getElementById(id);
+    if (typeof value !== "string") {
+      throw new Error("The request service returned invalid manager details.");
+    }
+    if (id === "manager-detail-submitted") {
+      const time = document.createElement("time");
+      time.dateTime = request.created_at;
+      time.textContent = value;
+      element.replaceChildren(time);
+    } else {
+      element.textContent = value;
+    }
+  }
+  document.querySelector("#manager-detail-email").textContent = "Loading...";
+  managerRequestDialogMessage.hidden = true;
+  managerRequestPhoto.hidden = true;
+  managerRequestPhoto.removeAttribute("src");
+  managerRequestHistory.replaceChildren();
+  managerRequestDialog.dataset.requestId = request.request_id;
+  managerRequestDialog.showModal();
+
+  const config = getSupabaseConfig();
+  if (!config) {
+    document.querySelector("#manager-detail-email").textContent = "Unavailable";
+    showManagerRequestDialogMessage(
+      "Shared storage is not configured. Add the Supabase project URL and anon key to config.js.",
+      "error"
+    );
+    return;
+  }
+  const errors = [];
+  try {
+    const details = await callCompanyRpc(
+      config,
+      "get_manager_request_details",
+      { p_company_id: activeCompany.company_id, p_request_id: request.request_id },
+      "Request details could not be loaded"
+    );
+    if (
+      !details || typeof details !== "object"
+      || (details.employee_email !== null && typeof details.employee_email !== "string")
+    ) {
+      throw new Error("The request service returned invalid employee contact details.");
+    }
+    if (managerRequestDialog.dataset.requestId !== request.request_id) {
+      return;
+    }
+    document.querySelector("#manager-detail-email").textContent = details.employee_email || "Not recorded";
+    renderManagerRequestHistory(details.status_history);
+  } catch (error) {
+    document.querySelector("#manager-detail-email").textContent = "Unavailable";
+    errors.push(error.message || "Request details could not be loaded.");
+  }
+
+  try {
+    const photoUrl = await getSignedRequestPhotoUrl(request.photo_path);
+    if (managerRequestDialog.dataset.requestId === request.request_id) {
+      managerRequestPhoto.src = photoUrl;
+      managerRequestPhoto.hidden = false;
+    }
+  } catch (error) {
+    errors.push(error.message || "The request photo could not be opened.");
+  }
+  if (errors.length > 0 && managerRequestDialog.dataset.requestId === request.request_id) {
+    showManagerRequestDialogMessage(errors.join(" "), "error");
+  }
 }
 
 function showInventoryMessage(element, message, type) {
@@ -1135,6 +1262,56 @@ async function insertRequest(config, request, requestId, companyId) {
   }
 }
 
+function showRequestEmailMessage(message, type) {
+  requestEmailMessage.textContent = message;
+  requestEmailMessage.className = `notice notice-${type}`;
+  requestEmailMessage.hidden = false;
+}
+
+async function sendRequestNotification() {
+  const config = getSupabaseConfig();
+  if (!config || !authSession || !lastSubmittedRequestId) {
+    showRequestEmailMessage("The request is saved internally, but email cannot be sent until you sign in again.", "error");
+    retryRequestEmailButton.hidden = false;
+    return;
+  }
+
+  retryRequestEmailButton.disabled = true;
+  try {
+    const response = await fetch(`${config.baseUrl}/functions/v1/send-request-notification`, {
+      method: "POST",
+      headers: {
+        apikey: config.anonKey,
+        Authorization: `Bearer ${authSession.access_token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ request_id: lastSubmittedRequestId })
+    });
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      result = null;
+    }
+    if (!response.ok) {
+      throw new Error(`Email notification failed: ${getApiError(response, result)}`);
+    }
+    if (!result || result.sent !== true) {
+      throw new Error("The email service returned an invalid delivery result.");
+    }
+    showRequestEmailMessage("Email notification sent to you and your company's managers.", "success");
+    retryRequestEmailButton.hidden = true;
+  } catch (error) {
+    showRequestEmailMessage(
+      `The request is saved internally, but the email notification could not be sent. ${error.message || "Try again later."}`,
+      "error"
+    );
+    retryRequestEmailButton.hidden = false;
+  } finally {
+    retryRequestEmailButton.disabled = false;
+  }
+}
+
 function validatePhoto(file) {
   if (!file) {
     throw new Error("Please choose a photo of your current PPE.");
@@ -1206,6 +1383,8 @@ form.addEventListener("submit", async (event) => {
     form.hidden = true;
     setupNotice.hidden = true;
     confirmation.hidden = false;
+    lastSubmittedRequestId = requestId;
+    await sendRequestNotification();
   } catch (error) {
     showMessage(error.message || "The request could not be submitted. Please try again.", "error");
   } finally {
@@ -1370,11 +1549,18 @@ async function signOut() {
   form.reset();
   form.hidden = false;
   confirmation.hidden = true;
+  requestEmailMessage.hidden = true;
+  retryRequestEmailButton.hidden = true;
   trackingForm.reset();
   inventoryForm.reset();
   restockForm.reset();
   trackingResult.hidden = true;
   managerRequestsList.replaceChildren();
+  managerRequestsById.clear();
+  lastSubmittedRequestId = null;
+  if (managerRequestDialog.open) {
+    managerRequestDialog.close();
+  }
   inventoryList.replaceChildren();
   reportsContent.replaceChildren();
   showPortalView("request");
@@ -1419,6 +1605,13 @@ managerRequestsTab.addEventListener("click", () => {
   loadManagerRequests();
 });
 refreshRequestsButton.addEventListener("click", loadManagerRequests);
+retryRequestEmailButton.addEventListener("click", sendRequestNotification);
+closeManagerRequestDialogButton.addEventListener("click", () => managerRequestDialog.close());
+managerRequestDialog.addEventListener("click", (event) => {
+  if (event.target === managerRequestDialog) {
+    managerRequestDialog.close();
+  }
+});
 inventoryTab.addEventListener("click", () => {
   showPortalView("inventory");
   loadInventory();
@@ -1438,8 +1631,13 @@ managerRequestsList.addEventListener("click", async (event) => {
   managerRequestsMessage.hidden = true;
 
   try {
-    if (button.dataset.action === "view-photo") {
-      await openRequestPhoto(button.dataset.photoPath, button);
+    if (button.dataset.action === "view-form") {
+      const request = managerRequestsById.get(button.dataset.requestId);
+      if (!request) {
+        throw new Error("The selected request is no longer available. Refresh the request list.");
+      }
+      button.disabled = false;
+      await showManagerRequestDetails(request);
       return;
     }
     await updateRequestWorkflow(button.dataset.requestId, button.dataset.action);
@@ -1622,6 +1820,9 @@ profileForm.addEventListener("submit", async (event) => {
 });
 
 newRequestButton.addEventListener("click", () => {
+  lastSubmittedRequestId = null;
+  requestEmailMessage.hidden = true;
+  retryRequestEmailButton.hidden = true;
   form.reset();
   if (activeCompany && activeCompany.profile) {
     fillRequestProfile(activeCompany.profile);

@@ -39,6 +39,7 @@ create table if not exists public.employee_profiles (
 create table if not exists public.requests (
   request_id uuid primary key default gen_random_uuid(),
   company_id uuid references public.companies(company_id) on delete cascade,
+  submitted_by uuid references auth.users(id) on delete set null,
   employee_name text not null check (length(trim(employee_name)) between 1 and 120),
   ppe_type text not null check (
     ppe_type in ('Hard Hat', 'Safety Glasses', 'Gloves', 'Vest', 'Hearing Protection', 'Other')
@@ -59,9 +60,13 @@ create table if not exists public.requests (
 
 alter table public.requests
   add column if not exists company_id uuid references public.companies(company_id) on delete cascade;
+alter table public.requests
+  add column if not exists submitted_by uuid references auth.users(id) on delete set null;
 
 create index if not exists requests_company_created_at_idx
   on public.requests (company_id, created_at desc);
+create index if not exists requests_submitter_idx
+  on public.requests (submitted_by, request_id);
 
 create table if not exists public.request_status_history (
   history_id bigint generated always as identity primary key,
@@ -94,6 +99,24 @@ alter table public.request_status_history enable row level security;
 alter table public.companies enable row level security;
 alter table public.company_members enable row level security;
 alter table public.employee_profiles enable row level security;
+
+create or replace function public.set_request_submitter()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  new.submitted_by := auth.uid();
+  return new;
+end;
+$$;
+
+revoke all on function public.set_request_submitter() from public, anon, authenticated;
+drop trigger if exists requests_set_submitter on public.requests;
+create trigger requests_set_submitter
+  before insert on public.requests
+  for each row
+  execute function public.set_request_submitter();
 
 create or replace function public.user_has_company_role(p_company_id uuid, p_roles text[])
 returns boolean
@@ -272,6 +295,7 @@ create policy "Company workers can submit pending PPE requests"
   with check (
     status = 'Pending'
     and company_id is not null
+    and submitted_by = auth.uid()
     and public.user_has_company_role(company_id, array['worker'])
     and photo_path = company_id::text || '/' || request_id::text || '.' || lower(split_part(photo_path, '.', 2))
     and photo_path ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp)$'
@@ -288,6 +312,63 @@ create policy "Company managers can view requests"
       array['supervisor', 'safety_manager', 'project_manager']
     )
   );
+
+create or replace function public.get_manager_request_details(p_company_id uuid, p_request_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  target_request public.requests;
+  employee_email text;
+  status_history jsonb;
+begin
+  if not public.user_has_company_role(
+    p_company_id,
+    array['supervisor', 'safety_manager', 'project_manager']
+  ) then
+    raise exception 'Manager access is required to view request details.';
+  end if;
+
+  select r.*
+  into target_request
+  from public.requests r
+  where r.request_id = p_request_id
+    and r.company_id = p_company_id;
+
+  if not found then
+    raise exception 'Request not found for this company.';
+  end if;
+
+  if target_request.submitted_by is not null then
+    select u.email
+    into employee_email
+    from auth.users u
+    where u.id = target_request.submitted_by;
+  end if;
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object('status', h.status, 'changed_at', h.changed_at)
+      order by h.changed_at, h.history_id
+    ),
+    '[]'::jsonb
+  )
+  into status_history
+  from public.request_status_history h
+  where h.request_id = p_request_id;
+
+  return jsonb_build_object(
+    'employee_email', employee_email,
+    'status_history', status_history
+  );
+end;
+$$;
+
+revoke all on function public.get_manager_request_details(uuid, uuid) from public, anon;
+grant execute on function public.get_manager_request_details(uuid, uuid) to authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (

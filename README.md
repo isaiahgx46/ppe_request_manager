@@ -9,9 +9,10 @@ The app uses Supabase so submitted requests can be stored in a shared database r
 1. Create a Supabase project.
 2. In the Supabase SQL Editor, run [`supabase/schema.sql`](./supabase/schema.sql).
 3. Copy the project URL and anon/public key from the Supabase project settings into `config.js`.
-4. Serve the project folder over HTTP (for example, run `python -m http.server 8000` from the project root and open `http://localhost:8000`) or host the files on a static web host. Do not open the page directly as a `file://` URL.
+4. Configure and deploy the request email function as described below.
+5. Serve the project folder over HTTP (for example, run `python -m http.server 8000` from the project root and open `http://localhost:8000`) or host the files on a static web host. Do not open the page directly as a `file://` URL.
 
-If you already applied an earlier version of the schema, run the updated SQL file again to add company memberships, employee profiles, request workflows, inventory, and reports.
+If you already applied an earlier version of the schema, run the updated SQL file again to add company memberships, employee profiles, request submitter ownership and manager detail access, request workflows, inventory, and reports.
 Requests created before company sign-in was added have no company assignment; a project administrator must assign them before they can be used with the company-scoped app.
 
 Only the Supabase **anon/public** key belongs in this browser app. Never put a service-role key in `config.js`. Each person signs in with an individual Supabase Auth email and password after entering their company code. Company membership and database policies enforce access. Worker tracking uses the request ID as a private lookup token and returns only PPE type, quantity, status, submission time, and status history. Keep that ID private.
@@ -27,7 +28,7 @@ Only a project administrator should create companies and assign elevated roles. 
    values ('Northstar Construction', 'northstar');
    ```
 
-2. Give employees the company code. They can select **Create an account** in the app and provide their name, standard PPE size or measurements, email, and password. Supabase adds the account as a Worker and saves the standard details to that employee's company profile. If email confirmation is enabled, they must confirm their email before signing in.
+2. Give employees the company code. They can select **Create an account** in the app and provide their name, standard PPE size or measurements, email, and password. Supabase adds the account as a Worker and saves the standard details to that employee's company profile. The email in **My profile** is the employee's sign-in email and is not separately editable there. If email confirmation is enabled, they must confirm their email before signing in.
 3. Assign additional company roles to existing employee accounts with their Supabase Auth user ID:
 
    ```sql
@@ -39,12 +40,32 @@ Only a project administrator should create companies and assign elevated roles. 
 
    Valid roles are `worker`, `supervisor`, `safety_manager`, and `project_manager`. A person with multiple assigned roles can select among them after signing in.
 
+### Configure automatic request emails
+
+The app stores each request in Supabase first. After a successful save, a Supabase Edge Function emails the worker and that company's supervisors, safety managers, and project managers. Managers can also open the complete request, including the attached photo and status history, in the app.
+
+1. Verify a sender address or domain in [Resend](https://resend.com/).
+2. Install and sign in to the [Supabase CLI](https://supabase.com/docs/guides/cli), link it to the project, then deploy the function:
+
+   ```sh
+   supabase functions deploy send-request-notification
+   ```
+
+3. Store the Resend credentials as Supabase secrets (replace the values with your own):
+
+   ```sh
+   supabase secrets set RESEND_API_KEY=re_your_key RESEND_FROM_EMAIL="PPE Request Manager <notifications@your-verified-domain.com>"
+   ```
+
+   Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to the Edge Function. Keep the service-role and Resend keys in Supabase; never put them in `config.js` or browser code.
+
+The function verifies the signed-in user and only sends a notification for that user's own request. It looks up company manager email addresses on the server. If email delivery fails, the request remains saved and visible to managers; the worker sees a separate error and can retry. Email retries use the same request ID as the provider's idempotency key.
+
 ## How to submit a request
 
-Sign in with your company code and individual account, then select **Worker** if your account has multiple roles. Your saved employee name and standard PPE size are prefilled; you can edit either for this request. Complete every required field, attach a JPG, PNG, or WebP photo no larger than 5 MB, and select **Submit request**. A successful submission displays its unique request ID and Pending status. Select **Print or save request as PDF** to generate a print-ready receipt; attach the saved PDF when emailing your supervisor.
+Sign in with your company code and individual account, then select **Worker** if your account has multiple roles. Your saved employee name and standard PPE size are prefilled; you can edit either for this request. Your email is part of your personal profile and comes from your sign-in account. Complete every required field, attach a JPG, PNG, or WebP photo no larger than 5 MB, and select **Submit request**. A successful submission displays its unique request ID and Pending status. The request is available internally to company managers and triggers an email notification to you and your company's management team. Select **Print or save request as PDF** to generate a print-ready receipt.
 
-Use **My profile** to update the employee name and standard PPE size used for future requests.
-Automatic email delivery is not configured. Sending email securely requires a server-side provider and supervisor email addresses; do not put email-provider credentials in this public app.
+Use **My profile** to view your account email and update the employee name and standard PPE size used for future requests.
 
 ## Track a request
 
@@ -52,7 +73,7 @@ Select **Track request**, enter the request ID shown after submission, and selec
 
 ## Manager workflow
 
-After signing in, select an assigned management role to open its workspace. Supervisors, safety managers, and project managers can review requests and approve or deny pending requests. Approved requests can be fulfilled from available stock or approved for ordering. Ordered requests move through **Approved For Order**, **Awaiting Delivery**, and **Completed**; receiving an ordered item records the delivery and issuance.
+After signing in, select an assigned management role to open its workspace. Supervisors, safety managers, and project managers can open **View submitted form** to see every submitted field, the employee's account email, the attached PPE photo, and status history. They can also approve or deny pending requests. Approved requests can be fulfilled from available stock or approved for ordering. Ordered requests move through **Approved For Order**, **Awaiting Delivery**, and **Completed**; receiving an ordered item records the delivery and issuance.
 
 Safety managers and project managers can also maintain stock quantities, thresholds, planning lead times, safety-stock levels, and locations. Use **Record an incoming delivery** to add received stock. **Reports** summarizes request totals and frequency, daily/weekly/monthly issued quantities, estimated days of stock remaining, low-stock alerts, and advisory restocking recommendations. The system never places orders automatically.
 
@@ -61,14 +82,15 @@ Safety managers and project managers can also maintain stock quantities, thresho
 - Submitting with required fields missing is blocked by browser form validation.
 - The photo must be a non-empty JPG, PNG, or WebP file no larger than 5 MB.
 - Account creation requires a valid company code and creates a Worker membership only. Elevated roles must be assigned by an administrator.
-- Profile changes are saved to the signed-in employee's company profile and are used to prefill later requests.
+- The profile displays the signed-in account email and saves employee name and standard PPE size for later requests.
 - Role selection exposes only memberships returned by the company authorization function; database policies and workflow functions re-check company and role access.
 - Sign-in and shared requests require Supabase configuration and a company membership.
 - The database enforces a unique request ID and starts each request as Pending.
 - Workers can retrieve limited request details and status history using a valid request ID.
 - Workflow functions validate request-state transitions and apply stock changes and issuance records atomically.
 - Inventory constraints prevent negative stock; restocking alerts trigger at or below the minimum threshold or when forecast coverage is shorter than planning lead time.
-- Workers can print or save a receipt as PDF after submission; emailing it to the supervisor is currently a manual step.
+- Each new request is saved internally before an automatic email is attempted. Email delivery errors do not undo the request, and the worker can retry the notification.
+- The notification function verifies the worker's account, sends to that worker and their company's assigned managers, and includes the submitted form fields with a time-limited photo link.
 - Browser UI flows have been checked with mocked Supabase responses. Live sign-in, storage, and database behavior still require a configured Supabase project.
 
 ## Resources

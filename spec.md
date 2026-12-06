@@ -30,6 +30,7 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 
 ### Worker Request Information
 * Employee Name
+* Employee account email (taken from the signed-in account; shown in the personal profile)
 * Photo of Current PPE
 * Explanation of PPE Condition
 * PPE Type
@@ -110,9 +111,11 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 * Request Confirmation
 * Request Status
 * Request History
+* Automatic email confirmation to the worker and assigned company managers
 
 ### Supervisor Outputs
 * Open Requests List
+* Full submitted request details, employee email, attached photo, and status history in the app
 * Approval Reports
 * Low Stock Alerts
 
@@ -144,6 +147,7 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 ### Submit Request Screen
 * Workers enter:
   * Employee Name
+  * Employee email from their signed-in account
   * PPE Type
   * Quantity Needed
   * Photo Upload
@@ -165,6 +169,7 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 ### Approval Screen
 * Managers can:
   * Review Requests
+  * Open the complete submitted form, attached photo, and status history
   * Approve Requests
   * Deny Requests
   * Check Available Inventory

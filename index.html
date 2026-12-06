@@ -142,7 +142,7 @@
               <button id="show-login" class="text-button" type="button">Sign in</button>
             </div>
           </section>
-          <p class="privacy-note">Your name and standard PPE size are saved to your company profile and prefilled on future requests.</p>
+          <p class="privacy-note">Your name and standard PPE size are saved to your company profile. Your email stays linked to your sign-in account.</p>
         </section>
       </section>
 
@@ -444,6 +444,8 @@
             <p>Keep this ID to track your request:</p>
             <code id="request-id"></code>
             <p class="confirmation-status">Status: <strong>Pending</strong></p>
+            <div id="request-email-message" class="notice" role="status" aria-live="polite" hidden></div>
+            <button id="retry-request-email" class="secondary-button" type="button" hidden>Retry email notification</button>
           </div>
           <button id="print-request-button" class="secondary-button" type="button">Print or save request as PDF</button>
           <button id="new-request" class="secondary-button" type="button">Submit another request</button>
@@ -531,7 +533,7 @@
         <section class="intro">
           <p class="eyebrow">YOUR SAVED DETAILS</p>
           <h1 id="profile-title">My profile</h1>
-          <p>Save your usual employee name and PPE size so they are ready on your next request.</p>
+          <p>View your sign-in email and save your usual employee name and PPE size for future requests.</p>
         </section>
         <section class="form-card login-card" aria-labelledby="profile-form-title">
           <div class="card-heading">
@@ -544,6 +546,11 @@
           <form id="profile-form">
             <div class="login-fields">
               <label class="field">
+                <span>Employee email</span>
+                <input name="email" type="email" autocomplete="email" readonly aria-describedby="profile-email-help">
+                <small id="profile-email-help" class="field-help">This is the email on your sign-in account.</small>
+              </label>
+              <label class="field">
                 <span>Employee name <span aria-hidden="true">*</span></span>
                 <input name="employeeName" autocomplete="name" maxlength="120" required>
               </label>
@@ -553,7 +560,7 @@
               </label>
             </div>
             <div class="form-footer">
-              <p>These details prefill your next request and can be changed before submission.</p>
+              <p>Your email is linked to your sign-in account. Your name and size prefill future requests.</p>
               <button id="save-profile-button" class="primary-button" type="submit">
                 <span class="button-label">Save profile</span>
               </button>
@@ -561,7 +568,41 @@
           </form>
         </section>
       </section>
+
       </div>
+      <dialog id="manager-request-dialog" class="request-dialog" aria-labelledby="manager-request-dialog-title">
+        <div class="request-dialog-heading">
+          <div>
+            <p class="eyebrow">SUBMITTED REQUEST</p>
+            <h2 id="manager-request-dialog-title">Request details</h2>
+          </div>
+          <button id="close-manager-request-dialog" class="secondary-button" type="button" aria-label="Close request details">Close</button>
+        </div>
+        <div id="manager-request-dialog-message" class="notice" role="status" aria-live="polite" hidden></div>
+        <dl class="manager-request-details">
+          <div><dt>Request ID</dt><dd id="manager-detail-request-id"></dd></div>
+          <div><dt>Submitted</dt><dd id="manager-detail-submitted"></dd></div>
+          <div><dt>Employee</dt><dd id="manager-detail-employee"></dd></div>
+          <div><dt>Employee email</dt><dd id="manager-detail-email"></dd></div>
+          <div><dt>Status</dt><dd id="manager-detail-status"></dd></div>
+          <div><dt>PPE type</dt><dd id="manager-detail-ppe-type"></dd></div>
+          <div><dt>Quantity</dt><dd id="manager-detail-quantity"></dd></div>
+          <div><dt>Urgency</dt><dd id="manager-detail-urgency"></dd></div>
+          <div><dt>Size or measurements</dt><dd id="manager-detail-size"></dd></div>
+          <div><dt>Condition</dt><dd id="manager-detail-condition"></dd></div>
+          <div><dt>Reason</dt><dd id="manager-detail-reason"></dd></div>
+          <div><dt>Task being performed</dt><dd id="manager-detail-task"></dd></div>
+          <div><dt>Taken from stock</dt><dd id="manager-detail-stock"></dd></div>
+        </dl>
+        <section class="manager-request-photo" aria-labelledby="manager-request-photo-title">
+          <h3 id="manager-request-photo-title">Attached PPE photo</h3>
+          <img id="manager-request-photo" alt="Photo of the employee's current PPE" hidden>
+        </section>
+        <section class="status-history" aria-labelledby="manager-request-history-title">
+          <h3 id="manager-request-history-title">Status history</h3>
+          <ol id="manager-request-history"></ol>
+        </section>
+      </dialog>
       <section id="print-request" class="print-request" aria-labelledby="print-request-title" hidden>
         <p class="eyebrow">PPE REQUEST FORM</p>
         <h1 id="print-request-title">Replacement PPE request</h1>
