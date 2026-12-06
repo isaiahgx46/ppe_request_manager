@@ -219,7 +219,8 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
   * Project Manager Restocking Alerts
 
 ## Platform and Structure
-* Platform: Web Application
+* Platform: Web Application published over HTTPS using GitHub Pages
+* Public app URL: https://isaiahgx46.github.io/ppe_request_manager/
 * Files:
   * index.html
   * style.css
@@ -336,6 +337,9 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 
 ### Test 18: Duplicate Company Access Code
 * Expected Result: A code already used by another company is rejected with a prompt to choose a different code.
+
+### Test 19: Public Web Hosting
+* Expected Result: The GitHub Pages workflow publishes the welcome page at the public HTTPS app URL. Login, signup, and shared data require valid Supabase configuration.
 
 ## Team Split Responsibilities
 

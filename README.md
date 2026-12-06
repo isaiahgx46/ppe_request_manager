@@ -2,6 +2,12 @@
 
 A multi-company web app for construction teams to submit and track PPE replacement requests, review approvals, manage inventory, and inspect usage and restocking forecasts. Each employee signs in with an individual account and receives only the roles assigned by their company.
 
+## Open the published site
+
+The app is published at [https://isaiahgx46.github.io/ppe_request_manager/](https://isaiahgx46.github.io/ppe_request_manager/) after the first successful GitHub Pages deployment. To enable it, open the repository's **Settings → Pages**, choose **GitHub Actions** under **Build and deployment → Source**, then run the **Deploy to GitHub Pages** workflow from the **Actions** tab if it has not deployed automatically. Future pushes to `main` publish automatically.
+
+The URL can be opened directly in any browser; appearing in Google search results is not guaranteed. Sign-in, company setup, and shared data still require valid Supabase settings in `config.js`.
+
 ## Set up shared storage
 
 The app uses Supabase so submitted requests can be stored in a shared database rather than only in one browser.
