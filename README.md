@@ -19,6 +19,8 @@ The app uses Supabase so submitted requests can be stored in a shared database r
 5. Configure and deploy the request email function as described below.
 6. Serve the project folder over HTTP (for example, run `python -m http.server 8000` from the project root and open `http://localhost:8000`) or host the files on a static web host. Do not open the page directly as a `file://` URL.
 
+For email verification, open **Authentication → URL Configuration** in Supabase. Set **Site URL** to `https://isaiahgx46.github.io/ppe_request_manager/` and add that same URL under **Redirect URLs**. The app directs account-confirmation emails to its configured public app URL; local development redirects to the current localhost page, which must also be allowed if you test signups locally.
+
 If you already applied an earlier version of the schema, run the updated SQL file again to add company memberships, employee profiles, request submitter ownership and manager detail access, request workflows, inventory, and reports.
 Requests created before company sign-in was added have no company assignment; a project administrator must assign them before they can be used with the company-scoped app.
 
@@ -28,7 +30,7 @@ If sign-in returns HTTP 429, Supabase is rate-limiting authentication requests. 
 
 ### Set up a company and its users
 
-The welcome page offers **Log in**, **Make an account**, and **Set up a company**. A company manager can create a workspace in the app by entering the company name, a company-chosen access code, their employee details, email, and password. The access code must be unique; use 1–40 letters, numbers, hyphens, or underscores, starting with a letter or number. It is saved in lowercase. The signup trigger creates the company, saves the manager's employee profile, and assigns the creator the **Project Manager** role. If email confirmation is enabled, confirm the manager email before signing in.
+The welcome page offers **Log in**, **Make an account**, and **Set up a company**. A company manager can create a workspace in the app by entering the company name, a company-chosen access code, their employee details, email, and password. The access code must be unique; use 1–40 letters, numbers, hyphens, or underscores, starting with a letter or number. It is saved in lowercase. The signup trigger creates the company, saves the manager's employee profile, and assigns the creator the **Project Manager** role. If email confirmation is enabled, open the verification email and then sign in; the link returns to the hosted app.
 
 Company setup uses the code chosen by the company to create its employee join link. The app builds the QR code in the browser; it does not send the code to a QR-generation service. The QR link opens the app with that company code prefilled, and new accounts created with it join as **Workers**. Share the code or QR only with employees. For a hosted site, the app uses its current HTTPS address. When developing locally, set `publicAppUrl` in `config.js` to the company's deployed HTTPS app address to create a shareable link; a `file://` address cannot be used for employee onboarding.
 

@@ -173,8 +173,32 @@ function getSupabaseConfig() {
 
   return {
     baseUrl: url.href.replace(/\/$/, ""),
-    anonKey: config.supabaseAnonKey
+    anonKey: config.supabaseAnonKey,
+    publicAppUrl: typeof config.publicAppUrl === "string" ? config.publicAppUrl.trim() : ""
   };
+}
+
+function getAuthRedirectUrl(config) {
+  let redirectUrl;
+  try {
+    redirectUrl = new URL(config.publicAppUrl || window.location.href);
+  } catch {
+    throw new Error("The account verification address is invalid. Check publicAppUrl in config.js.");
+  }
+
+  if (redirectUrl.protocol !== "https:" && redirectUrl.hostname !== "localhost") {
+    throw new Error("Account verification requires the hosted HTTPS app address. Set publicAppUrl in config.js.");
+  }
+
+  redirectUrl.search = "";
+  redirectUrl.hash = "";
+  return redirectUrl.href;
+}
+
+function getSignupUrl(config) {
+  const url = new URL(`${config.baseUrl}/auth/v1/signup`);
+  url.searchParams.set("redirect_to", getAuthRedirectUrl(config));
+  return url.href;
 }
 
 function showLoginMessage(message, type) {
@@ -287,7 +311,7 @@ async function signIn(config, companyCode, email, password) {
 }
 
 async function signUp(config, companyCode, email, password, employeeName, defaultSize) {
-  const response = await fetch(`${config.baseUrl}/auth/v1/signup`, {
+  const response = await fetch(getSignupUrl(config), {
     method: "POST",
     headers: {
       apikey: config.anonKey,
@@ -322,7 +346,7 @@ async function signUp(config, companyCode, email, password, employeeName, defaul
 }
 
 async function signUpCompany(config, details) {
-  const response = await fetch(`${config.baseUrl}/auth/v1/signup`, {
+  const response = await fetch(getSignupUrl(config), {
     method: "POST",
     headers: {
       apikey: config.anonKey,

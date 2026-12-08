@@ -232,3 +232,19 @@
 > script.js
 > README.md
 > prompt-logs/md/kaylen.md
+
+## Account verification email redirect
+
+**Date and time:** 2026-12-08 14:41:20 -07:00
+
+**Prompt:**
+> also for email it wont open when it is sent to verify our accounts
+
+**Summary of response:**
+> Updated both employee and company signup requests to direct Supabase verification emails back to the configured public app URL, with localhost support for development. Documented the Supabase Authentication URL Configuration requirement and added email verification to the company setup validation expectation.
+
+**Files changed:**
+> script.js
+> README.md
+> spec.md
+> prompt-logs/md/kaylen.md
