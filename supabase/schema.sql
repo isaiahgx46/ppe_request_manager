@@ -608,6 +608,7 @@ create policy "Company managers can view inventory"
       array['supervisor', 'safety_manager', 'project_manager']
     )
   );
+grant select on public.ppe_inventory to authenticated;
 
 drop policy if exists "Company managers can view stock transactions" on public.stock_transactions;
 create policy "Company managers can view stock transactions"

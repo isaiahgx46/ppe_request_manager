@@ -13,7 +13,7 @@ The URL can be opened directly in any browser; appearing in Google search result
 The app uses Supabase so submitted requests can be stored in a shared database rather than only in one browser.
 
 1. Use your team's existing Supabase project or create one.
-2. In the Supabase SQL Editor, run [`supabase/schema.sql`](./supabase/schema.sql), then run [`supabase/migrations/20261208153000_kji_single_company_access.sql`](./supabase/migrations/20261208153000_kji_single_company_access.sql) and [`supabase/migrations/20261208163000_public_kji_requests.sql`](./supabase/migrations/20261208163000_public_kji_requests.sql). These migrations require exactly one company named KJI Construction.
+2. In the Supabase SQL Editor, run [`supabase/schema.sql`](./supabase/schema.sql), then run [`supabase/migrations/20261208153000_kji_single_company_access.sql`](./supabase/migrations/20261208153000_kji_single_company_access.sql), [`supabase/migrations/20261208163000_public_kji_requests.sql`](./supabase/migrations/20261208163000_public_kji_requests.sql), and [`supabase/migrations/20261208170000_grant_inventory_select.sql`](./supabase/migrations/20261208170000_grant_inventory_select.sql). These migrations require exactly one company named KJI Construction.
 3. For the hosted app, add repository secrets named `SUPABASE_URL` and `SUPABASE_ANON_KEY` under **Settings → Secrets and variables → Actions**. Use the Project URL and anon/public key from the Supabase project settings. The Pages workflow inserts these values into the deployed `config.js`; without both secrets, shared requests and Project Manager sign-in remain unavailable.
 4. For local development, copy the Project URL and anon/public key into `config.js`.
 5. Configure and deploy the Edge Functions as described below.
@@ -36,7 +36,7 @@ The KJI company must exist exactly once in `public.companies`. Project Manager m
 The public submission Edge Function saves each request and its photo in Supabase, then invokes a private notification Edge Function. Notification emails go only to KJI Project Managers. The employee email is included in the request details for managers; no confirmation email is sent to the employee. A delivery failure does not undo a saved request.
 
 1. Verify a sender address or domain in [Resend](https://resend.com/).
-2. Install and sign in to the [Supabase CLI](https://supabase.com/docs/guides/cli), link it to the project, then deploy the function:
+2. Install and sign in to the [Supabase CLI](https://supabase.com/docs/guides/cli), link it to the project, then deploy the functions from the repository root:
 
    ```sh
    supabase functions deploy submit-kji-request
@@ -53,6 +53,8 @@ The public submission Edge Function saves each request and its photo in Supabase
    Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to the Edge Function. Keep the service-role and Resend keys in Supabase; never put them in `config.js` or browser code.
 
 `submit-kji-request` and `track-kji-request` are public endpoints and are configured with JWT verification disabled in [`supabase/config.toml`](./supabase/config.toml). They validate input server-side and use the service-role key only inside Edge Functions. Gateway JWT verification is also disabled for `send-request-notification`, but that function accepts calls only when the server-side service-role key is provided as its bearer token; the public submission function invokes it internally. It verifies the KJI request and sends to Project Managers only. Deploy the migrations before the functions. If the old `create-kji-employee` function was deployed, delete it from the Supabase project because employee accounts are no longer used.
+
+If a public form submission reports **Failed to fetch**, check that `submit-kji-request` is deployed to the same Supabase project URL configured in `config.js`. A preflight request to an undeployed function returns `NOT_FOUND`; deploy the functions above, then retry. If the Project Manager inventory screen reports permission denied on `ppe_inventory`, run the inventory grant migration above; its SELECT grant is still limited by the table's Project Manager RLS policy.
 
 ## How to submit a request
 
