@@ -31,6 +31,17 @@ jobs:
           cp index.html style.css script.js config.js _site/
           touch _site/.nojekyll
 
+      - name: Configure Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            node -e "const fs = require('node:fs'); fs.writeFileSync('_site/config.js', 'window.PPE_CONFIG = ' + JSON.stringify({ supabaseUrl: process.env.SUPABASE_URL, supabaseAnonKey: process.env.SUPABASE_ANON_KEY, publicAppUrl: 'https://isaiahgx46.github.io/ppe_request_manager/' }, null, 2) + ';\\n');"
+          else
+            echo "::warning::Supabase sign-in is unavailable. Add the SUPABASE_URL and SUPABASE_ANON_KEY repository Actions secrets to configure the hosted app."
+          fi
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:

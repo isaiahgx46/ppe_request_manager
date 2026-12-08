@@ -6,22 +6,23 @@ A multi-company web app for construction teams to submit and track PPE replaceme
 
 The app is published at [https://isaiahgx46.github.io/ppe_request_manager/](https://isaiahgx46.github.io/ppe_request_manager/) after the first successful GitHub Pages deployment. To enable it, open the repository's **Settings → Pages**, choose **GitHub Actions** under **Build and deployment → Source**, then run the **Deploy to GitHub Pages** workflow from the **Actions** tab if it has not deployed automatically. Future pushes to `main` publish automatically.
 
-The URL can be opened directly in any browser; appearing in Google search results is not guaranteed. Sign-in, company setup, and shared data still require valid Supabase settings in `config.js`.
+The URL can be opened directly in any browser; appearing in Google search results is not guaranteed. Sign-in, company setup, and shared data require valid Supabase settings. For the hosted app, add the `SUPABASE_URL` and `SUPABASE_ANON_KEY` repository Actions secrets as described below.
 
 ## Set up shared storage
 
 The app uses Supabase so submitted requests can be stored in a shared database rather than only in one browser.
 
-1. Create a Supabase project.
+1. Use your team's existing Supabase project or create one.
 2. In the Supabase SQL Editor, run [`supabase/schema.sql`](./supabase/schema.sql).
-3. Copy the project URL and anon/public key from the Supabase project settings into `config.js`.
-4. Configure and deploy the request email function as described below.
-5. Serve the project folder over HTTP (for example, run `python -m http.server 8000` from the project root and open `http://localhost:8000`) or host the files on a static web host. Do not open the page directly as a `file://` URL.
+3. For the hosted app, add repository secrets named `SUPABASE_URL` and `SUPABASE_ANON_KEY` under **Settings → Secrets and variables → Actions**. Use the Project URL and anon/public key from the Supabase project settings. The Pages workflow inserts these values into the deployed `config.js`; without both secrets, hosted sign-in and company setup remain unavailable.
+4. For local development, copy the Project URL and anon/public key into `config.js`.
+5. Configure and deploy the request email function as described below.
+6. Serve the project folder over HTTP (for example, run `python -m http.server 8000` from the project root and open `http://localhost:8000`) or host the files on a static web host. Do not open the page directly as a `file://` URL.
 
 If you already applied an earlier version of the schema, run the updated SQL file again to add company memberships, employee profiles, request submitter ownership and manager detail access, request workflows, inventory, and reports.
 Requests created before company sign-in was added have no company assignment; a project administrator must assign them before they can be used with the company-scoped app.
 
-Only the Supabase **anon/public** key belongs in this browser app. Never put a service-role key in `config.js`. Each person signs in with an individual Supabase Auth email and password after entering their company code. Company membership and database policies enforce access. Worker tracking uses the request ID as a private lookup token and returns only PPE type, quantity, status, submission time, and status history. Keep that ID private.
+Only the Supabase **anon/public** key belongs in this browser app. It is included in the deployed JavaScript and is not a secret; database access must be protected by the configured policies. Never put a service-role key in `config.js` or GitHub Actions secrets. Each person signs in with an individual Supabase Auth email and password after entering their company code. Company membership and database policies enforce access. Worker tracking uses the request ID as a private lookup token and returns only PPE type, quantity, status, submission time, and status history. Keep that ID private.
 
 ### Set up a company and its users
 

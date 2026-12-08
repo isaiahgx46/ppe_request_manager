@@ -202,3 +202,18 @@
 > README.md
 > spec.md
 > prompt-logs/md/kaylen.md
+
+## Supabase company setup configuration
+
+**Date and time:** 2026-12-08 13:16:53 -07:00
+
+**Prompt:**
+> when i go to create a company this error shows up, Shared sign-in is not configured. Add the Supabase project URL and anon key to config.js.
+
+**Summary of response:**
+> Found that `config.js` has empty Supabase settings and the GitHub Pages deployment was publishing it unchanged. Updated deployment to populate the hosted app's config from `SUPABASE_URL` and `SUPABASE_ANON_KEY` repository Actions secrets, and documented how to configure those values without committing them. The hosted company setup still requires the team to add valid values for its existing Supabase project.
+
+**Files changed:**
+> .github/workflows/deploy-pages.yml
+> README.md
+> prompt-logs/md/kaylen.md
