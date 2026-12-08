@@ -124,6 +124,7 @@ const statusHistoryList = document.querySelector("#status-history-list");
 let authSession = null;
 let activeCompany = null;
 let pendingCompany = null;
+let loginCooldownUntil = 0;
 let createdCompanyCode = null;
 let createdCompanyEmail = null;
 let createdCompanyJoinUrl = null;
@@ -230,7 +231,7 @@ async function getCompanyContext(config, accessToken, companyCode) {
   }
 
   if (!response.ok) {
-    throw new Error(`Company access could not be verified: ${getApiError(response, company)}`);
+    throw createApiError(response, `Company access could not be verified: ${getApiError(response, company)}`);
   }
   if (
     !company
@@ -275,7 +276,7 @@ async function signIn(config, companyCode, email, password) {
   }
 
   if (!response.ok) {
-    throw new Error(`Sign-in failed: ${getApiError(response, session)}`);
+    throw createApiError(response, `Sign-in failed: ${getApiError(response, session)}`);
   }
   if (!session || typeof session.access_token !== "string" || !session.access_token) {
     throw new Error("The sign-in service returned an invalid session.");
@@ -679,6 +680,39 @@ function renderPrintableRequest(request, requestId) {
 function getApiError(response, body) {
   const detail = body && (body.message || body.error_description || body.error);
   return detail ? String(detail) : `The server returned HTTP ${response.status}.`;
+}
+
+function createApiError(response, message) {
+  const error = new Error(message);
+  error.status = response.status;
+  error.retryAfter = response.headers.get("Retry-After");
+  return error;
+}
+
+function getRetryAfterMilliseconds(value) {
+  const fallbackMilliseconds = 60 * 1000;
+  if (!value) {
+    return fallbackMilliseconds;
+  }
+
+  const retryAfterSeconds = Number(value);
+  if (Number.isFinite(retryAfterSeconds)) {
+    return Math.max(1000, retryAfterSeconds * 1000);
+  }
+
+  const retryAt = Date.parse(value);
+  return Number.isNaN(retryAt)
+    ? fallbackMilliseconds
+    : Math.max(1000, retryAt - Date.now());
+}
+
+function formatCooldown(milliseconds) {
+  const seconds = Math.ceil(milliseconds / 1000);
+  if (seconds >= 60) {
+    const minutes = Math.ceil(seconds / 60);
+    return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+  }
+  return `${seconds} second${seconds === 1 ? "" : "s"}`;
 }
 
 async function getTrackedRequest(config, requestId, companyId) {
@@ -1733,6 +1767,15 @@ loginForm.addEventListener("submit", async (event) => {
     return;
   }
 
+  const cooldownRemaining = loginCooldownUntil - Date.now();
+  if (cooldownRemaining > 0) {
+    showLoginMessage(
+      `Sign-in is temporarily rate-limited. Wait ${formatCooldown(cooldownRemaining)} before trying again.`,
+      "error"
+    );
+    return;
+  }
+
   const values = new FormData(loginForm);
   loginButton.disabled = true;
   loginButton.querySelector(".button-label").textContent = "Signing in...";
@@ -1748,7 +1791,16 @@ loginForm.addEventListener("submit", async (event) => {
     showRolePicker(result.company);
     loginForm.reset();
   } catch (error) {
-    showLoginMessage(error.message || "Sign-in failed. Check your details and try again.", "error");
+    if (error && error.status === 429) {
+      const cooldownMilliseconds = getRetryAfterMilliseconds(error.retryAfter);
+      loginCooldownUntil = Date.now() + cooldownMilliseconds;
+      showLoginMessage(
+        `Supabase is temporarily limiting sign-in requests. Wait ${formatCooldown(cooldownMilliseconds)} before retrying. Repeated attempts won't bypass the limit. If this continues, ask a project admin to check Authentication rate limits in Supabase.`,
+        "error"
+      );
+    } else {
+      showLoginMessage(error.message || "Sign-in failed. Check your details and try again.", "error");
+    }
   } finally {
     loginButton.disabled = false;
     loginButton.querySelector(".button-label").textContent = "Sign in";

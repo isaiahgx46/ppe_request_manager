@@ -217,3 +217,18 @@
 > .github/workflows/deploy-pages.yml
 > README.md
 > prompt-logs/md/kaylen.md
+
+## Login rate-limit handling
+
+**Date and time:** 2026-12-08 14:29:48 -07:00
+
+**Prompt:**
+> we added the supabase but now it is giving us a 429 error when we log in can you make it so it can manage it
+
+**Summary of response:**
+> Added explicit handling for Supabase HTTP 429 responses during login, using the server's `Retry-After` value when available and a one-minute local cooldown otherwise. The login flow now prevents immediate repeat attempts, explains the rate limit, and points administrators to Supabase Authentication rate limits. It does not retry automatically or bypass Supabase limits.
+
+**Files changed:**
+> script.js
+> README.md
+> prompt-logs/md/kaylen.md

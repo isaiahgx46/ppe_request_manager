@@ -24,6 +24,8 @@ Requests created before company sign-in was added have no company assignment; a 
 
 Only the Supabase **anon/public** key belongs in this browser app. It is included in the deployed JavaScript and is not a secret; database access must be protected by the configured policies. Never put a service-role key in `config.js` or GitHub Actions secrets. Each person signs in with an individual Supabase Auth email and password after entering their company code. Company membership and database policies enforce access. Worker tracking uses the request ID as a private lookup token and returns only PPE type, quantity, status, submission time, and status history. Keep that ID private.
 
+If sign-in returns HTTP 429, Supabase is rate-limiting authentication requests. The app observes `Retry-After` when provided, otherwise waits one minute before allowing another sign-in attempt in the current page session. It does not retry automatically or bypass the project limit. If the error continues, wait before trying again and have a project administrator review **Authentication → Rate Limits** in the Supabase dashboard.
+
 ### Set up a company and its users
 
 The welcome page offers **Log in**, **Make an account**, and **Set up a company**. A company manager can create a workspace in the app by entering the company name, a company-chosen access code, their employee details, email, and password. The access code must be unique; use 1–40 letters, numbers, hyphens, or underscores, starting with a letter or number. It is saved in lowercase. The signup trigger creates the company, saves the manager's employee profile, and assigns the creator the **Project Manager** role. If email confirmation is enabled, confirm the manager email before signing in.
