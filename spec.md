@@ -35,6 +35,8 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 * The public welcome page offers company login, employee account creation, and company setup.
 * Company setup collects the company name, a company-chosen access code, and the first manager's name, standard PPE size or measurements, email, and password.
 * The company creator is assigned the Project Manager role; employee accounts created with a company code or QR link receive Worker access only.
+* Supabase email confirmation is disabled so account creation does not require an email verification step.
+* A signed-in session is saved for the current browser tab, refreshed before expiry, and restored on page reload; users select their company role again after reloading.
 * The company-chosen access code must be unique, 1 to 40 characters, start with a letter or number, and contain only letters, numbers, hyphens, or underscores. It is saved in lowercase.
 * The company's QR link opens the app with its chosen access code prefilled.
 * Company codes and QR links do not grant manager permissions.
@@ -124,7 +126,7 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 * Request Confirmation
 * Request Status
 * Request History
-* Automatic email confirmation to the worker and assigned company managers
+* Automatic request notification to the worker and assigned company managers
 
 ### Supervisor Outputs
 * Open Requests List
@@ -333,7 +335,7 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 * Expected Result: An authorized manager sees company request totals, inventory levels, and alerts for items at or below their minimum threshold. A worker cannot access the dashboard or another company's data.
 
 ### Test 16: Company Setup and Employee Join
-* Expected Result: A valid company setup creates a company using the code chosen by its manager, saves the creator's employee profile, and assigns Project Manager access. If email confirmation is enabled, the verification link returns to the hosted app. The generated QR link opens the app with the company code prefilled; a new account joining with that code receives Worker access only.
+* Expected Result: With Supabase email confirmation disabled, a valid company setup creates a company using the code chosen by its manager, saves the creator's employee profile, and signs the creator in with Project Manager access without an email verification step. The generated QR link opens the app with the company code prefilled; a new account joining with that code receives Worker access only.
 
 ### Test 17: Invalid Company Setup
 * Expected Result: Missing or invalid company and manager details are rejected, and an unavailable public HTTPS app address produces a clear QR/link setup message without exposing credentials.
@@ -343,6 +345,12 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 
 ### Test 19: Public Web Hosting
 * Expected Result: The GitHub Pages workflow publishes the welcome page at the public HTTPS app URL. Login, signup, and shared data require valid Supabase configuration.
+
+### Test 20: Session Restore and Refresh
+* Expected Result: Reloading the page in the same browser tab restores the signed-in company, refreshing the session when it is near expiry. The user can select an assigned role and continue using protected features; an invalid or revoked session prompts the user to sign in again.
+
+### Test 21: Calendar-Period Usage Reports
+* Expected Result: Daily, weekly, and monthly usage totals include issued stock from the current calendar day, week, and month respectively, matching the report labels.
 
 ## Team Split Responsibilities
 

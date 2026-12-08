@@ -122,6 +122,8 @@ const trackedSubmittedAt = document.querySelector("#tracked-submitted-at");
 const trackedQuantity = document.querySelector("#tracked-quantity");
 const statusHistoryList = document.querySelector("#status-history-list");
 let authSession = null;
+let authCompanyCode = null;
+let authRefreshPromise = null;
 let activeCompany = null;
 let pendingCompany = null;
 let loginCooldownUntil = 0;
@@ -146,6 +148,7 @@ const requestStatusClasses = {
   Completed: "status-completed"
 };
 const maxPhotoSize = 5 * 1024 * 1024;
+const authSessionStorageKey = "ppe-request-manager-auth-session";
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const photoFilePattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp)$/i;
 const allowedPhotoTypes = new Map([
@@ -178,27 +181,182 @@ function getSupabaseConfig() {
   };
 }
 
-function getAuthRedirectUrl(config) {
-  let redirectUrl;
-  try {
-    redirectUrl = new URL(config.publicAppUrl || window.location.href);
-  } catch {
-    throw new Error("The account verification address is invalid. Check publicAppUrl in config.js.");
+function normalizeAuthSession(session) {
+  if (
+    !session
+    || typeof session.access_token !== "string"
+    || !session.access_token
+    || typeof session.refresh_token !== "string"
+    || !session.refresh_token
+  ) {
+    throw new Error("The sign-in service returned an invalid session. Please sign in again.");
   }
 
-  if (redirectUrl.protocol !== "https:" && redirectUrl.hostname !== "localhost") {
-    throw new Error("Account verification requires the hosted HTTPS app address. Set publicAppUrl in config.js.");
+  const providedExpiry = Number(session.expires_at);
+  const expiresIn = Number(session.expires_in);
+  const expiresAt = Number.isFinite(providedExpiry) && providedExpiry > 0
+    ? providedExpiry
+    : Number.isFinite(expiresIn) && expiresIn > 0
+      ? Math.floor(Date.now() / 1000) + expiresIn
+      : null;
+  if (expiresAt === null) {
+    throw new Error("The sign-in service did not return a valid session expiry.");
   }
-
-  redirectUrl.search = "";
-  redirectUrl.hash = "";
-  return redirectUrl.href;
+  return { ...session, expires_at: expiresAt };
 }
 
-function getSignupUrl(config) {
-  const url = new URL(`${config.baseUrl}/auth/v1/signup`);
-  url.searchParams.set("redirect_to", getAuthRedirectUrl(config));
-  return url.href;
+function saveAuthSession(session, companyCode) {
+  const normalizedSession = normalizeAuthSession(session);
+  const normalizedCompanyCode = String(companyCode || "").trim().toLowerCase();
+  if (!normalizedCompanyCode) {
+    throw new Error("The company code is missing. Please sign in again.");
+  }
+  authSession = normalizedSession;
+  authCompanyCode = normalizedCompanyCode;
+  const storedSession = {
+    access_token: normalizedSession.access_token,
+    refresh_token: normalizedSession.refresh_token,
+    expires_at: normalizedSession.expires_at
+  };
+  if (normalizedSession.user && typeof normalizedSession.user.email === "string") {
+    storedSession.user = { email: normalizedSession.user.email };
+  }
+  try {
+    sessionStorage.setItem(authSessionStorageKey, JSON.stringify({
+      session: storedSession,
+      companyCode: normalizedCompanyCode
+    }));
+  } catch (error) {
+    throw new Error(`Your sign-in session could not be saved in this browser tab. ${error.message || ""}`.trim());
+  }
+  return normalizedSession;
+}
+
+function clearAuthSession() {
+  authSession = null;
+  authCompanyCode = null;
+  try {
+    sessionStorage.removeItem(authSessionStorageKey);
+  } catch (error) {
+    throw new Error(`The saved sign-in session could not be cleared from this browser tab. ${error.message || ""}`.trim());
+  }
+}
+
+async function getValidAuthSession(config) {
+  if (!authSession) {
+    throw new Error("Your sign-in session is no longer available. Please sign in again.");
+  }
+  if (Number(authSession.expires_at) * 1000 > Date.now() + 60 * 1000) {
+    return authSession;
+  }
+  if (authRefreshPromise) {
+    return authRefreshPromise;
+  }
+  if (!authSession.refresh_token) {
+    clearAuthSession();
+    throw new Error("Your sign-in session expired. Please sign in again.");
+  }
+
+  const sessionBeingRefreshed = authSession;
+  const refreshPromise = (async () => {
+    const response = await fetch(`${config.baseUrl}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST",
+      headers: {
+        apikey: config.anonKey,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ refresh_token: sessionBeingRefreshed.refresh_token })
+    });
+    let refreshedSession;
+    try {
+      refreshedSession = await response.json();
+    } catch {
+      refreshedSession = null;
+    }
+    if (authSession !== sessionBeingRefreshed) {
+      throw new Error("Your sign-in session changed while it was being refreshed. Please try again.");
+    }
+    if (!response.ok) {
+      if (response.status === 400 || response.status === 401) {
+        clearAuthSession();
+      }
+      throw createApiError(response, `Your sign-in session could not be refreshed: ${getApiError(response, refreshedSession)}`);
+    }
+    return saveAuthSession(refreshedSession, authCompanyCode);
+  })();
+  authRefreshPromise = refreshPromise;
+  try {
+    return await refreshPromise;
+  } finally {
+    if (authRefreshPromise === refreshPromise) {
+      authRefreshPromise = null;
+    }
+  }
+}
+
+async function authenticatedFetch(config, url, options = {}) {
+  const session = await getValidAuthSession(config);
+  return fetch(url, {
+    ...options,
+    headers: {
+      ...options.headers,
+      apikey: config.anonKey,
+      Authorization: `Bearer ${session.access_token}`
+    }
+  });
+}
+
+async function restoreSavedAuthSession() {
+  let savedState;
+  try {
+    const serializedState = sessionStorage.getItem(authSessionStorageKey);
+    if (!serializedState) {
+      return;
+    }
+    savedState = JSON.parse(serializedState);
+    if (!savedState || typeof savedState.companyCode !== "string") {
+      throw new Error("The saved company details are incomplete.");
+    }
+    saveAuthSession(savedState.session, savedState.companyCode);
+  } catch (error) {
+    try {
+      clearAuthSession();
+    } catch (clearError) {
+      showLogin();
+      showLoginMessage(`${error.message || "The saved sign-in session is invalid."} ${clearError.message}`, "error");
+      return;
+    }
+    showLogin();
+    showLoginMessage(`${error.message || "The saved sign-in session is invalid."} Please sign in again.`, "error");
+    return;
+  }
+
+  const companyCode = authCompanyCode;
+  try {
+    const config = getSupabaseConfig();
+    if (!config) {
+      throw new Error("Shared sign-in is not configured. Add the Supabase project URL and anon key to config.js.");
+    }
+    const session = await getValidAuthSession(config);
+    const company = await getCompanyContext(config, session.access_token, companyCode);
+    showLogin();
+    prefillCompanyCode(companyCode);
+    showRolePicker(company);
+  } catch (error) {
+    if (error.status === 400 || error.status === 401) {
+      try {
+        clearAuthSession();
+      } catch (clearError) {
+        error.message = `${error.message} ${clearError.message}`;
+      }
+    }
+    showLogin();
+    prefillCompanyCode(companyCode);
+    loginForm.elements.email.value = authSession && authSession.user
+      ? authSession.user.email || ""
+      : "";
+    showLoginMessage(`Your saved sign-in session could not be restored. Please sign in again. ${error.message || ""}`.trim(), "error");
+  }
 }
 
 function showLoginMessage(message, type) {
@@ -311,7 +469,7 @@ async function signIn(config, companyCode, email, password) {
 }
 
 async function signUp(config, companyCode, email, password, employeeName, defaultSize) {
-  const response = await fetch(getSignupUrl(config), {
+  const response = await fetch(`${config.baseUrl}/auth/v1/signup`, {
     method: "POST",
     headers: {
       apikey: config.anonKey,
@@ -346,7 +504,7 @@ async function signUp(config, companyCode, email, password, employeeName, defaul
 }
 
 async function signUpCompany(config, details) {
-  const response = await fetch(getSignupUrl(config), {
+  const response = await fetch(`${config.baseUrl}/auth/v1/signup`, {
     method: "POST",
     headers: {
       apikey: config.anonKey,
@@ -634,11 +792,9 @@ function showPortalView(view) {
 }
 
 async function saveEmployeeProfile(config, companyId, employeeName, defaultSize) {
-  const response = await fetch(`${config.baseUrl}/rest/v1/rpc/save_employee_profile`, {
+  const response = await authenticatedFetch(config, `${config.baseUrl}/rest/v1/rpc/save_employee_profile`, {
     method: "POST",
     headers: {
-      apikey: config.anonKey,
-      Authorization: `Bearer ${authSession.access_token}`,
       "Content-Type": "application/json"
     },
     body: JSON.stringify({
@@ -740,11 +896,9 @@ function formatCooldown(milliseconds) {
 }
 
 async function getTrackedRequest(config, requestId, companyId) {
-  const response = await fetch(`${config.baseUrl}/rest/v1/rpc/track_request`, {
+  const response = await authenticatedFetch(config, `${config.baseUrl}/rest/v1/rpc/track_request`, {
     method: "POST",
     headers: {
-      apikey: config.anonKey,
-      Authorization: `Bearer ${authSession.access_token}`,
       "Content-Type": "application/json"
     },
     body: JSON.stringify({ p_request_id: requestId, p_company_id: companyId })
@@ -946,12 +1100,7 @@ async function loadManagerRequests() {
       company_id: `eq.${activeCompany.company_id}`,
       order: "created_at.desc"
     });
-    const response = await fetch(`${config.baseUrl}/rest/v1/requests?${query}`, {
-      headers: {
-        apikey: config.anonKey,
-        Authorization: `Bearer ${authSession.access_token}`
-      }
-    });
+    const response = await authenticatedFetch(config, `${config.baseUrl}/rest/v1/requests?${query}`);
     let requests;
     try {
       requests = await response.json();
@@ -1116,11 +1265,9 @@ async function updateRequestWorkflow(requestId, action) {
   if (!config || !activeCompany || !authSession) {
     throw new Error("Sign in to your company before updating a request.");
   }
-  const response = await fetch(`${config.baseUrl}/rest/v1/rpc/update_request_workflow`, {
+  const response = await authenticatedFetch(config, `${config.baseUrl}/rest/v1/rpc/update_request_workflow`, {
     method: "POST",
     headers: {
-      apikey: config.anonKey,
-      Authorization: `Bearer ${authSession.access_token}`,
       "Content-Type": "application/json"
     },
     body: JSON.stringify({
@@ -1158,13 +1305,12 @@ async function getSignedRequestPhotoUrl(path) {
   ) {
     throw new Error("The request service returned an invalid photo path.");
   }
-  const response = await fetch(
+  const response = await authenticatedFetch(
+    config,
     `${config.baseUrl}/storage/v1/object/sign/ppe-request-photos/${path}`,
     {
       method: "POST",
       headers: {
-        apikey: config.anonKey,
-        Authorization: `Bearer ${authSession.access_token}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({ expiresIn: 60 })
@@ -1314,11 +1460,9 @@ async function callCompanyRpc(config, functionName, body, errorLabel) {
   if (!authSession || !activeCompany) {
     throw new Error("Sign in to your company before accessing management data.");
   }
-  const response = await fetch(`${config.baseUrl}/rest/v1/rpc/${functionName}`, {
+  const response = await authenticatedFetch(config, `${config.baseUrl}/rest/v1/rpc/${functionName}`, {
     method: "POST",
     headers: {
-      apikey: config.anonKey,
-      Authorization: `Bearer ${authSession.access_token}`,
       "Content-Type": "application/json"
     },
     body: JSON.stringify(body)
@@ -1390,12 +1534,7 @@ async function loadInventory() {
       company_id: `eq.${activeCompany.company_id}`,
       order: "ppe_type.asc"
     });
-    const response = await fetch(`${config.baseUrl}/rest/v1/ppe_inventory?${query}`, {
-      headers: {
-        apikey: config.anonKey,
-        Authorization: `Bearer ${authSession.access_token}`
-      }
-    });
+    const response = await authenticatedFetch(config, `${config.baseUrl}/rest/v1/ppe_inventory?${query}`);
     let items;
     try {
       items = await response.json();
@@ -1590,13 +1729,12 @@ function createForecastSection(items) {
 
 async function uploadPhoto(config, companyId, requestId, file, extension) {
   const path = `${companyId}/${requestId}.${extension}`;
-  const response = await fetch(
+  const response = await authenticatedFetch(
+    config,
     `${config.baseUrl}/storage/v1/object/ppe-request-photos/${path}`,
     {
       method: "POST",
       headers: {
-        apikey: config.anonKey,
-        Authorization: `Bearer ${authSession.access_token}`,
         "Content-Type": file.type,
         "x-upsert": "false"
       },
@@ -1618,11 +1756,9 @@ async function uploadPhoto(config, companyId, requestId, file, extension) {
 }
 
 async function insertRequest(config, request, requestId, companyId) {
-  const response = await fetch(`${config.baseUrl}/rest/v1/requests`, {
+  const response = await authenticatedFetch(config, `${config.baseUrl}/rest/v1/requests`, {
     method: "POST",
     headers: {
-      apikey: config.anonKey,
-      Authorization: `Bearer ${authSession.access_token}`,
       "Content-Type": "application/json",
       Prefer: "return=minimal"
     },
@@ -1662,11 +1798,9 @@ async function sendRequestNotification() {
 
   retryRequestEmailButton.disabled = true;
   try {
-    const response = await fetch(`${config.baseUrl}/functions/v1/send-request-notification`, {
+    const response = await authenticatedFetch(config, `${config.baseUrl}/functions/v1/send-request-notification`, {
       method: "POST",
       headers: {
-        apikey: config.anonKey,
-        Authorization: `Bearer ${authSession.access_token}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({ request_id: lastSubmittedRequestId })
@@ -1805,13 +1939,14 @@ loginForm.addEventListener("submit", async (event) => {
   loginButton.querySelector(".button-label").textContent = "Signing in...";
 
   try {
+    const companyCode = String(values.get("companyCode")).trim().toLowerCase();
     const result = await signIn(
       config,
-      String(values.get("companyCode")).trim().toLowerCase(),
+      companyCode,
       String(values.get("email")).trim(),
       String(values.get("password"))
     );
-    authSession = result.session;
+    saveAuthSession(result.session, companyCode);
     showRolePicker(result.company);
     loginForm.reset();
   } catch (error) {
@@ -1866,7 +2001,7 @@ signupForm.addEventListener("submit", async (event) => {
       String(values.get("defaultSize")).trim()
     );
     if (result.session) {
-      authSession = result.session;
+      saveAuthSession(result.session, companyCode);
       signupForm.reset();
       showRolePicker(result.company);
       return;
@@ -1878,8 +2013,8 @@ signupForm.addEventListener("submit", async (event) => {
     loginForm.elements.companyCode.value = companyCode;
     loginForm.elements.email.value = String(values.get("email")).trim();
     showLoginMessage(
-      "Account created. If email confirmation is enabled, confirm your address, then sign in.",
-      "success"
+      "Account created, but Supabase is still requiring email confirmation. Disable Confirm email under Supabase Authentication → Sign In / Providers → Email. Accounts created before changing this setting may need manual confirmation by a project admin.",
+      "error"
     );
   } catch (error) {
     showSignupMessage(error.message || "Account creation failed. Check the company code and try again.", "error");
@@ -1924,7 +2059,11 @@ companySetupForm.addEventListener("submit", async (event) => {
       password
     };
     const result = await signUpCompany(config, details);
-    authSession = result.session;
+    if (result.session) {
+      saveAuthSession(result.session, companyCode);
+    } else {
+      clearAuthSession();
+    }
     pendingCompany = null;
     createdCompanyCode = companyCode;
     createdCompanyEmail = details.email;
@@ -1992,19 +2131,24 @@ companySetupContinueButton.addEventListener("click", async () => {
       if (!config) {
         throw new Error("Shared sign-in is not configured. Add the Supabase project URL and anon key to config.js.");
       }
-      const company = await getCompanyContext(config, authSession.access_token, createdCompanyCode);
+      const session = await getValidAuthSession(config);
+      const company = await getCompanyContext(config, session.access_token, createdCompanyCode);
       if (!company.roles.includes("project_manager")) {
         throw new Error("Your company was created, but the account is missing its Project Manager role. Contact your project administrator.");
       }
       showRolePicker(company);
       return;
     } catch (error) {
-      authSession = null;
+      try {
+        clearAuthSession();
+      } catch (clearError) {
+        error.message = `${error.message || ""} ${clearError.message}`;
+      }
       showLogin();
       prefillCompanyCode(createdCompanyCode);
       loginForm.elements.email.value = createdCompanyEmail || "";
       showLoginMessage(
-        `Your company was created, but manager access could not be verified. Sign in after confirming your email, or contact your project administrator. ${error.message || ""}`,
+        `Your company was created, but manager access could not be verified. Check the Supabase email-confirmation setting and your Project Manager membership, or contact your project administrator. ${error.message || ""}`,
         "error"
       );
       return;
@@ -2014,7 +2158,10 @@ companySetupContinueButton.addEventListener("click", async () => {
   showLogin();
   prefillCompanyCode(createdCompanyCode || "");
   loginForm.elements.email.value = createdCompanyEmail || "";
-  showLoginMessage("Company created. If email confirmation is enabled, confirm your address before signing in.", "success");
+  showLoginMessage(
+    "Company created, but Supabase is still requiring email confirmation. Disable Confirm email under Supabase Authentication → Sign In / Providers → Email. A project admin may need to manually confirm this existing account.",
+    "error"
+  );
 });
 
 copyCompanyCodeButton.addEventListener("click", async () => {
@@ -2114,7 +2261,12 @@ roleForm.addEventListener("submit", (event) => {
 async function signOut() {
   const config = getSupabaseConfig();
   const session = authSession;
-  authSession = null;
+  let clearSessionError = null;
+  try {
+    clearAuthSession();
+  } catch (error) {
+    clearSessionError = error;
+  }
   activeCompany = null;
   pendingCompany = null;
   createdCompanyCode = null;
@@ -2155,6 +2307,9 @@ async function signOut() {
   hideSignupMessage();
   hideProfileMessage();
 
+  if (clearSessionError) {
+    showLoginMessage(`Signed out, but the saved session could not be cleared: ${clearSessionError.message}`, "error");
+  }
   if (!config || !session) {
     return;
   }
@@ -2452,3 +2607,4 @@ trackingSetupNotice.textContent = setupNotice.textContent;
 trackingSetupNotice.hidden = Boolean(getSupabaseConfig());
 loginSetupNotice.textContent = setupNotice.textContent;
 loginSetupNotice.hidden = Boolean(getSupabaseConfig());
+restoreSavedAuthSession();

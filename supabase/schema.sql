@@ -893,9 +893,15 @@ begin
   usage as (
     select
       t.ppe_type,
-      coalesce(sum(t.quantity) filter (where t.created_at >= now() - interval '1 day'), 0) as daily_usage,
-      coalesce(sum(t.quantity) filter (where t.created_at >= now() - interval '7 days'), 0) as weekly_usage,
-      coalesce(sum(t.quantity) filter (where t.created_at >= now() - interval '30 days'), 0) as monthly_usage,
+      coalesce(sum(t.quantity) filter (
+        where t.created_at >= date_trunc('day', now()) and t.created_at <= now()
+      ), 0) as daily_usage,
+      coalesce(sum(t.quantity) filter (
+        where t.created_at >= date_trunc('week', now()) and t.created_at <= now()
+      ), 0) as weekly_usage,
+      coalesce(sum(t.quantity) filter (
+        where t.created_at >= date_trunc('month', now()) and t.created_at <= now()
+      ), 0) as monthly_usage,
       coalesce(
         sum(t.quantity)::numeric
         / greatest((current_date - min(t.created_at::date)) + 1, 1),

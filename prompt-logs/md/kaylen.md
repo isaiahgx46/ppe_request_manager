@@ -261,3 +261,23 @@
 
 **Files changed:**
 > prompt-logs/md/kaylen.md
+
+## Removing signup email confirmation and fixing sessions and reports
+
+**Date and time:** 2026-12-08 15:06:23 -07:00
+
+**Prompt:**
+> can you make it so there is only the verification code and no other verification needs in addition to fixing all the other codes
+
+**Clarification:**
+> No email confirmation at all; fix session expiry and the usage-report period mismatch.
+
+**Summary of response:**
+> Added browser-tab session persistence and automatic Supabase token refresh, with company restoration after a page reload and role re-selection. Changed usage reporting to calendar-day, calendar-week, and calendar-month periods. Removed signup email redirect requirements, updated signup guidance, and documented the Supabase setting to disable email confirmation and handle accounts created before it was disabled.
+
+**Files changed:**
+> script.js
+> supabase/schema.sql
+> README.md
+> spec.md
+> prompt-logs/md/kaylen.md

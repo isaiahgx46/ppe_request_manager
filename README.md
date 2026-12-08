@@ -19,7 +19,7 @@ The app uses Supabase so submitted requests can be stored in a shared database r
 5. Configure and deploy the request email function as described below.
 6. Serve the project folder over HTTP (for example, run `python -m http.server 8000` from the project root and open `http://localhost:8000`) or host the files on a static web host. Do not open the page directly as a `file://` URL.
 
-For email verification, open **Authentication → URL Configuration** in Supabase. Set **Site URL** to `https://isaiahgx46.github.io/ppe_request_manager/` and add that same URL under **Redirect URLs**. The app directs account-confirmation emails to its configured public app URL; local development redirects to the current localhost page, which must also be allowed if you test signups locally.
+To let users create accounts without any email confirmation, open **Authentication → Sign In / Providers → Email** in Supabase and turn off **Confirm email**. This is a Supabase project setting; the app cannot change it. Accounts created while confirmation was enabled may still need a project admin to confirm them manually under **Authentication → Users**. The app displays setup guidance if Supabase does not return a signed-in session after signup.
 
 If you already applied an earlier version of the schema, run the updated SQL file again to add company memberships, employee profiles, request submitter ownership and manager detail access, request workflows, inventory, and reports.
 Requests created before company sign-in was added have no company assignment; a project administrator must assign them before they can be used with the company-scoped app.
@@ -28,9 +28,11 @@ Only the Supabase **anon/public** key belongs in this browser app. It is include
 
 If sign-in returns HTTP 429, Supabase is rate-limiting authentication requests. The app observes `Retry-After` when provided, otherwise waits one minute before allowing another sign-in attempt in the current page session. It does not retry automatically or bypass the project limit. If the error continues, wait before trying again and have a project administrator review **Authentication → Rate Limits** in the Supabase dashboard.
 
+The app saves the Supabase session for the current browser tab, refreshes it before protected requests when it is near expiry, and restores the company on page reload. After a reload, select your company role again. Closing the tab ends that saved browser session.
+
 ### Set up a company and its users
 
-The welcome page offers **Log in**, **Make an account**, and **Set up a company**. A company manager can create a workspace in the app by entering the company name, a company-chosen access code, their employee details, email, and password. The access code must be unique; use 1–40 letters, numbers, hyphens, or underscores, starting with a letter or number. It is saved in lowercase. The signup trigger creates the company, saves the manager's employee profile, and assigns the creator the **Project Manager** role. If email confirmation is enabled, open the verification email and then sign in; the link returns to the hosted app.
+The welcome page offers **Log in**, **Make an account**, and **Set up a company**. A company manager can create a workspace in the app by entering the company name, a company-chosen access code, their employee details, email, and password. The access code must be unique; use 1–40 letters, numbers, hyphens, or underscores, starting with a letter or number. It is saved in lowercase. The signup trigger creates the company, saves the manager's employee profile, and assigns the creator the **Project Manager** role. With **Confirm email** disabled in Supabase, signup signs the manager in immediately without an email verification step.
 
 Company setup uses the code chosen by the company to create its employee join link. The app builds the QR code in the browser; it does not send the code to a QR-generation service. The QR link opens the app with that company code prefilled, and new accounts created with it join as **Workers**. Share the code or QR only with employees. For a hosted site, the app uses its current HTTPS address. When developing locally, set `publicAppUrl` in `config.js` to the company's deployed HTTPS app address to create a shareable link; a `file://` address cannot be used for employee onboarding.
 
@@ -43,7 +45,7 @@ Only a project administrator should assign elevated roles to other accounts. The
    values ('Northstar Construction', 'northstar');
    ```
 
-2. Give employees the company code or QR link. They can select **Make an account** and provide their name, standard PPE size or measurements, email, and password. Supabase adds the account as a Worker and saves the standard details to that employee's company profile. The email in **My profile** is the employee's sign-in email and is not separately editable there. If email confirmation is enabled, they must confirm their email before signing in.
+2. Give employees the company code or QR link. They can select **Make an account** and provide their name, standard PPE size or measurements, email, and password. Supabase adds the account as a Worker and saves the standard details to that employee's company profile. The email in **My profile** is the employee's sign-in email and is not separately editable there. With **Confirm email** disabled in Supabase, signup does not require an email verification step.
 3. Assign additional company roles to existing employee accounts with their Supabase Auth user ID:
 
    ```sql
