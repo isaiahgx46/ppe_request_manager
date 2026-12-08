@@ -3,6 +3,20 @@
 ## 2026-12-08
 
 Date Time
+2026-12-08 4:24 PM America/Denver
+
+Prompt:
+    "Failed to fetch" error when project manager attempts to add an employee
+
+Summary of response:
+> Checked the configured Supabase Edge Function endpoint and confirmed it returns NOT_FOUND because create-kji-employee has not been deployed.
+
+Files changed:
+> prompt-logs/md/isaiah.md
+
+## 2026-12-08
+
+Date Time
 2026-12-08 8:45 PM America/Denver
 
 Prompt:
