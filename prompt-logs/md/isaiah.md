@@ -1,5 +1,19 @@
 # Isaiah Garcia Prompt Log
 
+## 2026-12-08
+
+Date Time
+2026-12-08 8:45 PM America/Denver
+
+Prompt:
+    the following error is popping up when trying to sign in to a company: "Could not find the function public.get_company_context(p_company_code) in the schema cache"
+
+Summary of response:
+> Confirmed the browser RPC call matches the function defined in the repository schema, added a Supabase migration to install the function and refresh PostgREST's schema cache, and documented how to apply it.
+
+Files changed:
+> README.md, supabase/migrations/20261208000000_get_company_context.sql, prompt-logs/md/isaiah.md
+
 ## 2026-12-04
 
 Prompt
