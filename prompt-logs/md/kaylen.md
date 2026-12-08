@@ -67,6 +67,24 @@
 > spec.md
 > prompt-logs/md/kaylen.md
 
+## Safety-focused visual refresh
+
+**Date and time:** 2026-12-06 15:24:15 -07:00
+
+**Prompt:**
+> could you change the apps athsetics
+
+**Clarification:**
+> I want it to have some saftey visuals and more colors but still look professional and striaght forward. it also is going to mainly be used on phones so make sure it looks good that way and as a computer sceen size
+
+**Summary of response:**
+> Refreshed the app with a professional worksite palette, safety-stripe header, hard-hat illustration, clearer action cards and status colors, and responsive layouts for phones and desktop. Increased mobile input and button sizes and prevented horizontal overflow.
+
+**Files changed:**
+> index.html
+> style.css
+> prompt-logs/md/kaylen.md
+
 ## In-app request details and email notifications
 
 **Date and time:** 2026-12-06 14:59:15 -07:00
@@ -149,4 +167,38 @@
 > script.js
 > supabase/schema.sql
 > README.md
+> prompt-logs/md/kaylen.md
+
+## Company-chosen access code
+
+**Date and time:** 2026-12-06 15:32:05 -07:00
+
+**Prompt:**
+> can you make it so the company acces code is made by the company
+
+**Summary of response:**
+> Updated company setup so the company chooses its own unique access code instead of receiving a random one. The code is normalized to lowercase, validated against the supported format, included in the employee QR link, and duplicate codes receive a clear error. Updated the spec and setup instructions.
+
+**Files changed:**
+> index.html
+> script.js
+> supabase/schema.sql
+> README.md
+> spec.md
+> prompt-logs/md/kaylen.md
+
+## Public website hosting
+
+**Date and time:** 2026-12-06 15:50 -07:00
+
+**Prompt:**
+> make it so I can open it up from a google or such
+
+**Summary of response:**
+> Added a GitHub Actions workflow to publish the app to GitHub Pages over HTTPS whenever main is updated, documented the public app URL and one-time Pages setup, and added hosting to the spec validation plan. Repository Pages settings still need to be switched to GitHub Actions before the first deployment; Supabase credentials are also required for sign-in and shared data.
+
+**Files changed:**
+> .github/workflows/deploy-pages.yml
+> README.md
+> spec.md
 > prompt-logs/md/kaylen.md

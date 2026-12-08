@@ -347,7 +347,13 @@ async function signUpCompany(config, details) {
   }
 
   if (!response.ok) {
-    throw new Error(`Company setup failed: ${getApiError(response, result)}`);
+    const errorMessage = result && typeof result.msg === "string"
+      ? result.msg
+      : getApiError(response, result);
+    if (/company access code.*(already|in use|exists)|companies_company_code_key|duplicate key/i.test(errorMessage)) {
+      throw new Error("That company access code is already in use. Choose a different code.");
+    }
+    throw new Error(`Company setup failed: ${errorMessage}`);
   }
   if (!result || typeof result !== "object" || !(result.id || (result.user && result.user.id))) {
     throw new Error("Company setup returned an invalid account response. Please check the account before trying again.");
@@ -356,15 +362,6 @@ async function signUpCompany(config, details) {
   return {
     session: typeof result.access_token === "string" && result.access_token ? result : null
   };
-}
-
-function generateCompanyCode() {
-  if (!window.crypto || typeof window.crypto.getRandomValues !== "function") {
-    throw new Error("Secure random code generation is not available in this browser. Open the hosted HTTPS app and try again.");
-  }
-  const bytes = new Uint8Array(16);
-  window.crypto.getRandomValues(bytes);
-  return `co-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 }
 
 function getCompanyJoinUrl(companyCode) {
@@ -1841,7 +1838,7 @@ companySetupForm.addEventListener("submit", async (event) => {
   companySetupButton.querySelector(".button-label").textContent = "Creating company...";
 
   try {
-    const companyCode = generateCompanyCode();
+    const companyCode = String(values.get("companyCode")).trim().toLowerCase();
     const details = {
       companyCode,
       companyName: String(values.get("companyName")).trim(),

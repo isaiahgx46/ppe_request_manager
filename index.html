@@ -3,14 +3,18 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#172b26">
+    <meta name="theme-color" content="#18323b">
     <title>PPE Request Manager</title>
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
     <header class="site-header">
       <a class="brand" href="#" aria-label="PPE Request Manager home">
-        <span class="brand-mark" aria-hidden="true">P</span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" focusable="false">
+            <path d="M6 19a10 10 0 0 1 20 0v2H6zM4 21h24v4H4zM16 9v8M10 12l2 5m10-5-2 5" />
+          </svg>
+        </span>
         <span>PPE <strong>Request Manager</strong></span>
       </a>
       <span id="header-label" class="header-label">Company access</span>
@@ -23,26 +27,55 @@
 
     <main>
       <section id="welcome-view" aria-labelledby="welcome-title">
-        <section class="intro">
-          <p class="eyebrow">PERSONAL PROTECTIVE EQUIPMENT</p>
-          <h1 id="welcome-title">PPE Request Manager</h1>
-          <p>One place for your company to request, review, and manage protective equipment.</p>
+        <section class="intro welcome-hero">
+          <div class="welcome-hero-copy">
+            <p class="eyebrow">BUILT FOR SAFER WORKSITES</p>
+            <h1 id="welcome-title">Protect your crew.<br><span>PPE, organized.</span></h1>
+            <p>One straightforward place to request gear, follow approvals, and keep your team equipped.</p>
+          </div>
+          <div class="welcome-hero-art" aria-hidden="true">
+            <span class="welcome-hero-halo"></span>
+            <svg viewBox="0 0 120 100" focusable="false">
+              <path d="M24 64a36 36 0 0 1 72 0v5H24z" />
+              <path d="M14 66h92v12H14zM60 26v28M40 34l8 22m32-22-8 22" />
+              <path d="M20 78h80" />
+            </svg>
+            <span class="welcome-hero-tag">SAFETY FIRST</span>
+          </div>
         </section>
         <div class="welcome-grid" aria-label="Choose how to continue">
           <button id="welcome-login" class="welcome-card" type="button">
-            <span class="eyebrow">EMPLOYEE</span>
-            <strong>Log in</strong>
-            <span>Open your company workspace.</span>
+            <span class="welcome-icon welcome-icon-login" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false"><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M10 16l4-4-4-4m4 4H4" /></svg>
+            </span>
+            <span class="welcome-card-copy">
+              <span class="eyebrow">EMPLOYEE</span>
+              <strong>Log in</strong>
+              <span>Open your company workspace.</span>
+            </span>
+            <span class="welcome-card-arrow" aria-hidden="true">&rarr;</span>
           </button>
           <button id="welcome-signup" class="welcome-card" type="button">
-            <span class="eyebrow">JOIN A COMPANY</span>
-            <strong>Make an account</strong>
-            <span>Use your company code or scan its QR code.</span>
+            <span class="welcome-icon welcome-icon-join" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3 4 6v5c0 5 3.4 8.3 8 10 4.6-1.7 8-5 8-10V6zm-3 9 2 2 4-4" /></svg>
+            </span>
+            <span class="welcome-card-copy">
+              <span class="eyebrow">JOIN A COMPANY</span>
+              <strong>Make an account</strong>
+              <span>Use your company code or scan its QR code.</span>
+            </span>
+            <span class="welcome-card-arrow" aria-hidden="true">&rarr;</span>
           </button>
           <button id="welcome-company-setup" class="welcome-card welcome-card-primary" type="button">
-            <span class="eyebrow">COMPANY ADMIN</span>
-            <strong>Set up a company</strong>
-            <span>Create a company workspace and employee join QR code.</span>
+            <span class="welcome-icon welcome-icon-company" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 10h1m4 0h1m-6 4h1m4 0h1m-4 7v-4h3v4" /></svg>
+            </span>
+            <span class="welcome-card-copy">
+              <span class="eyebrow">COMPANY ADMIN</span>
+              <strong>Set up a company</strong>
+              <span>Create a workspace and employee join QR code.</span>
+            </span>
+            <span class="welcome-card-arrow" aria-hidden="true">&rarr;</span>
           </button>
         </div>
       </section>
@@ -191,6 +224,21 @@
                 <label class="field">
                   <span>Company name <span aria-hidden="true">*</span></span>
                   <input name="companyName" autocomplete="organization" maxlength="150" required>
+                </label>
+                <label class="field field-wide">
+                  <span>Choose your company access code <span aria-hidden="true">*</span></span>
+                  <input
+                    name="companyCode"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    maxlength="40"
+                    pattern="[a-zA-Z0-9][a-zA-Z0-9_\x2d]{0,39}"
+                    placeholder="northstar-construction"
+                    title="Use 1–40 letters, numbers, hyphens, or underscores. Start with a letter or number."
+                    required
+                  >
+                  <span class="field-hint">Choose a memorable code employees can enter. Use letters, numbers, hyphens, or underscores; it must be unique. Codes are saved in lowercase.</span>
                 </label>
                 <label class="field">
                   <span>Your name <span aria-hidden="true">*</span></span>
