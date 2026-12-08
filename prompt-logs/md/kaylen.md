@@ -281,3 +281,20 @@
 > README.md
 > spec.md
 > prompt-logs/md/kaylen.md
+
+## Diagnosing employee account signup HTTP 422
+
+**Date and time:** 2026-12-08 15:20:54 -07:00
+
+**Prompt:**
+> I tried again and the server gave me the error 422
+
+**Clarification:**
+> The error occurred while creating an employee account: “Account creation failed: The server returned HTTP 422.”
+
+**Summary of response:**
+> Updated Supabase Auth error handling to display its `msg` field, which was omitted and caused the app to show only the generic HTTP 422 status. Signup errors now retain their HTTP status for clearer diagnosis.
+
+**Files changed:**
+> script.js
+> prompt-logs/md/kaylen.md

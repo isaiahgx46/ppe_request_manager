@@ -493,7 +493,7 @@ async function signUp(config, companyCode, email, password, employeeName, defaul
   }
 
   if (!response.ok) {
-    throw new Error(`Account creation failed: ${getApiError(response, result)}`);
+    throw createApiError(response, `Account creation failed: ${getApiError(response, result)}`);
   }
 
   if (result && typeof result.access_token === "string" && result.access_token) {
@@ -858,7 +858,7 @@ function renderPrintableRequest(request, requestId) {
 }
 
 function getApiError(response, body) {
-  const detail = body && (body.message || body.error_description || body.error);
+  const detail = body && (body.message || body.msg || body.error_description || body.error);
   return detail ? String(detail) : `The server returned HTTP ${response.status}.`;
 }
 
