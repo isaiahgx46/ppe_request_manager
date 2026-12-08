@@ -21,3 +21,11 @@ To be most effective, how should a PPE request move through the approval workflo
 
 Result
 Made the request status process of Pending, Approved, Fulfilled, Awaiting Delivery, and Completed.
+
+## 2026-12-07
+
+Prompt
+Check our Submit Request Screen section, this was under my responsibilities, what else should I add to be more efficient.
+
+Result
+Suggested addying features to show validation messages specifically stating if it is invalid and some sort of preview shown for the user.

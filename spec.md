@@ -168,6 +168,9 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
   * Task Being Performed
   * Reason for Request
   * Urgency Level
+* Features:
+  * Displays validation messages for invalid or missing information
+  * Displays uploaded image preview before submission
 
 ### Request Tracking Screen
 * Displays:
@@ -339,6 +342,8 @@ Construction workers often need to replace their PPE, such as hard hats, safety 
 * Worker submission interface
 * Form validation
 * File upload functionality
+* Request confirmation screen
+* Input error handling
 
 ### Kaylen Turley
 * Request tracking system
