@@ -263,7 +263,7 @@ main {
 
 .welcome-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -346,11 +346,6 @@ main {
   background: #fff1c8;
 }
 
-.welcome-icon-company {
-  color: var(--navy);
-  background: #e5edf1;
-}
-
 .welcome-card-arrow {
   align-self: start;
   color: var(--orange);
@@ -363,79 +358,9 @@ main {
   border-color: #e9d39c;
 }
 
-#company-setup-success h1 {
-  margin-bottom: 10px;
-  font-size: 30px;
-}
-
-.company-setup-summary {
-  margin: 0 0 20px;
-  color: var(--muted);
-}
-
-.company-code-panel {
-  margin: 18px 0;
-  padding: 16px;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 9px 14px;
-  background: #f5f8f6;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-
-.company-code-panel > span {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.company-code-panel code {
-  overflow-wrap: anywhere;
-  color: var(--green-dark);
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.company-code-panel .secondary-button {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  margin: 0;
-}
-
-.company-join-link {
-  display: block;
-  margin: 12px 0;
-  overflow-wrap: anywhere;
-  color: var(--green);
-  font-size: 12px;
-}
-
-.company-qr-output {
-  width: fit-content;
-  max-width: 100%;
-  margin: 18px auto;
-  padding: 12px;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-
-.company-qr-output canvas,
-.company-qr-output img {
-  display: block;
-  max-width: 100%;
-}
-
 .login-fields {
   display: grid;
   gap: 18px;
-}
-
-#signup-form .login-fields,
-#company-setup-form .login-fields {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .auth-switch {
@@ -1431,25 +1356,11 @@ footer {
     font-size: 11px;
   }
 
-  #signup-form .login-fields,
-  #company-setup-form .login-fields {
-    grid-template-columns: 1fr;
-  }
-
   .field input,
   .field select,
   .field textarea {
     min-height: 48px;
     font-size: 16px;
-  }
-
-  .company-code-panel {
-    grid-template-columns: 1fr;
-  }
-
-  .company-code-panel .secondary-button {
-    grid-column: 1;
-    grid-row: auto;
   }
 
   .form-grid {

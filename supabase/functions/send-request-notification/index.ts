@@ -95,7 +95,7 @@ Deno.serve(async (request) => {
       .from("company_members")
       .select("user_id")
       .eq("company_id", submittedRequest.company_id)
-      .in("role", ["supervisor", "safety_manager", "project_manager"]);
+      .in("role", ["project_manager"]);
     if (membershipError) {
       throw new Error("Company managers could not be looked up.");
     }

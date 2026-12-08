@@ -2,43 +2,21 @@ const form = document.querySelector("#request-form");
 const welcomeView = document.querySelector("#welcome-view");
 const loginView = document.querySelector("#login-view");
 const signInPanel = document.querySelector("#signin-panel");
-const signupPanel = document.querySelector("#signup-panel");
-const companySetupPanel = document.querySelector("#company-setup-panel");
-const companySetupSuccess = document.querySelector("#company-setup-success");
-const companySetupForm = document.querySelector("#company-setup-form");
-const companySetupMessage = document.querySelector("#company-setup-message");
-const companySetupButton = document.querySelector("#company-setup-button");
-const createdCompanyName = document.querySelector("#created-company-name");
-const companyCodeValue = document.querySelector("#company-code-value");
-const companyQrNotice = document.querySelector("#company-qr-notice");
-const companyJoinLink = document.querySelector("#company-join-link");
-const companyQrOutput = document.querySelector("#company-qr-output");
-const copyCompanyCodeButton = document.querySelector("#copy-company-code");
-const copyCompanyLinkButton = document.querySelector("#copy-company-link");
-const downloadCompanyQrButton = document.querySelector("#download-company-qr");
-const companySetupContinueButton = document.querySelector("#company-setup-continue");
+const loginTitle = document.querySelector("#login-title");
+const loginDescription = document.querySelector("#login-description");
+const loginFormTitle = document.querySelector("#login-form-title");
 const welcomeLoginButton = document.querySelector("#welcome-login");
-const welcomeSignupButton = document.querySelector("#welcome-signup");
-const welcomeCompanySetupButton = document.querySelector("#welcome-company-setup");
-const backToWelcomeButtons = [
-  document.querySelector("#back-to-welcome-signin"),
-  document.querySelector("#back-to-welcome-signup"),
-  document.querySelector("#back-to-welcome-company-setup")
-];
+const welcomeManagerLoginButton = document.querySelector("#welcome-manager-login");
+const backToWelcomeButton = document.querySelector("#back-to-welcome-signin");
 const appView = document.querySelector("#app-view");
 const loginForm = document.querySelector("#login-form");
-const signupForm = document.querySelector("#signup-form");
 const profileForm = document.querySelector("#profile-form");
-const roleForm = document.querySelector("#role-form");
-const roleSelect = document.querySelector("#role-select");
-const roleView = document.querySelector("#role-view");
-const roleCompanyLabel = document.querySelector("#role-company-label");
-const roleMessage = document.querySelector("#role-message");
-const signupMessage = document.querySelector("#signup-message");
 const loginMessage = document.querySelector("#login-message");
 const loginSetupNotice = document.querySelector("#login-setup-notice");
 const loginButton = document.querySelector("#login-button");
-const signupButton = document.querySelector("#signup-button");
+const employeeForm = document.querySelector("#employee-form");
+const employeeMessage = document.querySelector("#employee-message");
+const employeeButton = document.querySelector("#employee-button");
 const saveProfileButton = document.querySelector("#save-profile-button");
 const profileMessage = document.querySelector("#profile-message");
 const profileView = document.querySelector("#profile-view");
@@ -47,19 +25,18 @@ const companySession = document.querySelector("#company-session");
 const companyNameOutput = document.querySelector("#company-name");
 const companyRoleOutput = document.querySelector("#company-role");
 const signOutButton = document.querySelector("#sign-out");
-const roleSignOutButton = document.querySelector("#role-sign-out");
-const showSignupButton = document.querySelector("#show-signup");
-const showLoginButton = document.querySelector("#show-login");
 const profileTab = document.querySelector("#profile-tab");
 const workerNav = document.querySelector("#worker-nav");
 const managerNav = document.querySelector("#manager-nav");
 const managerDashboardTab = document.querySelector("#manager-dashboard-tab");
 const managerRequestsTab = document.querySelector("#manager-requests-tab");
+const employeesTab = document.querySelector("#employees-tab");
 const inventoryTab = document.querySelector("#inventory-tab");
 const reportsTab = document.querySelector("#reports-tab");
 const managerProfileTab = document.querySelector("#manager-profile-tab");
 const managerDashboardView = document.querySelector("#manager-dashboard-view");
 const managerRequestsView = document.querySelector("#manager-requests-view");
+const employeesView = document.querySelector("#employees-view");
 const inventoryView = document.querySelector("#inventory-view");
 const reportsView = document.querySelector("#reports-view");
 const managerRequestsList = document.querySelector("#manager-requests-list");
@@ -122,14 +99,11 @@ const trackedSubmittedAt = document.querySelector("#tracked-submitted-at");
 const trackedQuantity = document.querySelector("#tracked-quantity");
 const statusHistoryList = document.querySelector("#status-history-list");
 let authSession = null;
-let authCompanyCode = null;
+let authRole = null;
 let authRefreshPromise = null;
 let activeCompany = null;
-let pendingCompany = null;
+let loginMode = "worker";
 let loginCooldownUntil = 0;
-let createdCompanyCode = null;
-let createdCompanyEmail = null;
-let createdCompanyJoinUrl = null;
 let lastSubmittedRequestId = null;
 const managerRequestsById = new Map();
 const roleLabels = {
@@ -176,8 +150,7 @@ function getSupabaseConfig() {
 
   return {
     baseUrl: url.href.replace(/\/$/, ""),
-    anonKey: config.supabaseAnonKey,
-    publicAppUrl: typeof config.publicAppUrl === "string" ? config.publicAppUrl.trim() : ""
+    anonKey: config.supabaseAnonKey
   };
 }
 
@@ -205,14 +178,13 @@ function normalizeAuthSession(session) {
   return { ...session, expires_at: expiresAt };
 }
 
-function saveAuthSession(session, companyCode) {
+function saveAuthSession(session, role) {
   const normalizedSession = normalizeAuthSession(session);
-  const normalizedCompanyCode = String(companyCode || "").trim().toLowerCase();
-  if (!normalizedCompanyCode) {
-    throw new Error("The company code is missing. Please sign in again.");
+  if (!["worker", "project_manager"].includes(role)) {
+    throw new Error("Choose Employee or Project Manager sign-in before continuing.");
   }
   authSession = normalizedSession;
-  authCompanyCode = normalizedCompanyCode;
+  authRole = role;
   const storedSession = {
     access_token: normalizedSession.access_token,
     refresh_token: normalizedSession.refresh_token,
@@ -224,7 +196,7 @@ function saveAuthSession(session, companyCode) {
   try {
     sessionStorage.setItem(authSessionStorageKey, JSON.stringify({
       session: storedSession,
-      companyCode: normalizedCompanyCode
+      role
     }));
   } catch (error) {
     throw new Error(`Your sign-in session could not be saved in this browser tab. ${error.message || ""}`.trim());
@@ -234,7 +206,7 @@ function saveAuthSession(session, companyCode) {
 
 function clearAuthSession() {
   authSession = null;
-  authCompanyCode = null;
+  authRole = null;
   try {
     sessionStorage.removeItem(authSessionStorageKey);
   } catch (error) {
@@ -282,7 +254,7 @@ async function getValidAuthSession(config) {
       }
       throw createApiError(response, `Your sign-in session could not be refreshed: ${getApiError(response, refreshedSession)}`);
     }
-    return saveAuthSession(refreshedSession, authCompanyCode);
+    return saveAuthSession(refreshedSession, authRole);
   })();
   authRefreshPromise = refreshPromise;
   try {
@@ -314,10 +286,10 @@ async function restoreSavedAuthSession() {
       return;
     }
     savedState = JSON.parse(serializedState);
-    if (!savedState || typeof savedState.companyCode !== "string") {
-      throw new Error("The saved company details are incomplete.");
+    if (!savedState || typeof savedState.role !== "string") {
+      throw new Error("The saved sign-in choice is incomplete.");
     }
-    saveAuthSession(savedState.session, savedState.companyCode);
+    saveAuthSession(savedState.session, savedState.role);
   } catch (error) {
     try {
       clearAuthSession();
@@ -331,17 +303,23 @@ async function restoreSavedAuthSession() {
     return;
   }
 
-  const companyCode = authCompanyCode;
+  const role = authRole;
   try {
     const config = getSupabaseConfig();
     if (!config) {
       throw new Error("Shared sign-in is not configured. Add the Supabase project URL and anon key to config.js.");
     }
     const session = await getValidAuthSession(config);
-    const company = await getCompanyContext(config, session.access_token, companyCode);
-    showLogin();
-    prefillCompanyCode(companyCode);
-    showRolePicker(company);
+    const company = await getCompanyContext(config, session.access_token);
+    if (!company.roles.includes(role)) {
+      clearAuthSession();
+      throw new Error("This account no longer has the role saved for this browser. Sign in using the other option or contact your Project Manager.");
+    }
+    showAuthenticatedApp({ ...company, role });
+    showPortalView(role === "worker" ? "request" : "dashboard");
+    if (role === "project_manager") {
+      loadManagerDashboard();
+    }
   } catch (error) {
     if (error.status === 400 || error.status === 401) {
       try {
@@ -350,8 +328,7 @@ async function restoreSavedAuthSession() {
         error.message = `${error.message} ${clearError.message}`;
       }
     }
-    showLogin();
-    prefillCompanyCode(companyCode);
+    showLogin(role);
     loginForm.elements.email.value = authSession && authSession.user
       ? authSession.user.email || ""
       : "";
@@ -371,18 +348,6 @@ function hideLoginMessage() {
   loginMessage.className = "notice";
 }
 
-function showSignupMessage(message, type) {
-  signupMessage.textContent = message;
-  signupMessage.className = `notice notice-${type}`;
-  signupMessage.hidden = false;
-}
-
-function hideSignupMessage() {
-  signupMessage.hidden = true;
-  signupMessage.textContent = "";
-  signupMessage.className = "notice";
-}
-
 function showProfileMessage(message, type) {
   profileMessage.textContent = message;
   profileMessage.className = `notice notice-${type}`;
@@ -395,15 +360,15 @@ function hideProfileMessage() {
   profileMessage.className = "notice";
 }
 
-async function getCompanyContext(config, accessToken, companyCode) {
-  const response = await fetch(`${config.baseUrl}/rest/v1/rpc/get_company_context`, {
+async function getCompanyContext(config, accessToken) {
+  const response = await fetch(`${config.baseUrl}/rest/v1/rpc/get_kji_company_context`, {
     method: "POST",
     headers: {
       apikey: config.anonKey,
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ p_company_code: companyCode })
+    body: JSON.stringify({})
   });
   let company;
   try {
@@ -441,7 +406,7 @@ async function getCompanyContext(config, accessToken, companyCode) {
   return company;
 }
 
-async function signIn(config, companyCode, email, password) {
+async function signIn(config, email, password) {
   const response = await fetch(`${config.baseUrl}/auth/v1/token?grant_type=password`, {
     method: "POST",
     headers: {
@@ -464,246 +429,41 @@ async function signIn(config, companyCode, email, password) {
     throw new Error("The sign-in service returned an invalid session.");
   }
 
-  const company = await getCompanyContext(config, session.access_token, companyCode);
+  const company = await getCompanyContext(config, session.access_token);
   return { session, company };
-}
-
-async function signUp(config, companyCode, email, password, employeeName, defaultSize) {
-  const response = await fetch(`${config.baseUrl}/auth/v1/signup`, {
-    method: "POST",
-    headers: {
-      apikey: config.anonKey,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      email,
-      password,
-      data: {
-        company_code: companyCode,
-        employee_name: employeeName,
-        default_size: defaultSize
-      }
-    })
-  });
-  let result;
-  try {
-    result = await response.json();
-  } catch {
-    result = null;
-  }
-
-  if (!response.ok) {
-    throw createApiError(response, `Account creation failed: ${getApiError(response, result)}`);
-  }
-
-  if (result && typeof result.access_token === "string" && result.access_token) {
-    const company = await getCompanyContext(config, result.access_token, companyCode);
-    return { session: result, company };
-  }
-  return { session: null, company: null };
-}
-
-async function signUpCompany(config, details) {
-  const response = await fetch(`${config.baseUrl}/auth/v1/signup`, {
-    method: "POST",
-    headers: {
-      apikey: config.anonKey,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      email: details.email,
-      password: details.password,
-      data: {
-        account_type: "company_setup",
-        company_name: details.companyName,
-        company_code: details.companyCode,
-        employee_name: details.employeeName,
-        default_size: details.defaultSize
-      }
-    })
-  });
-  let result;
-  try {
-    result = await response.json();
-  } catch {
-    result = null;
-  }
-
-  if (!response.ok) {
-    const errorMessage = result && typeof result.msg === "string"
-      ? result.msg
-      : getApiError(response, result);
-    if (/company access code.*(already|in use|exists)|companies_company_code_key|duplicate key/i.test(errorMessage)) {
-      throw new Error("That company access code is already in use. Choose a different code.");
-    }
-    throw new Error(`Company setup failed: ${errorMessage}`);
-  }
-  if (!result || typeof result !== "object" || !(result.id || (result.user && result.user.id))) {
-    throw new Error("Company setup returned an invalid account response. Please check the account before trying again.");
-  }
-
-  return {
-    session: typeof result.access_token === "string" && result.access_token ? result : null
-  };
-}
-
-function getCompanyJoinUrl(companyCode) {
-  const configuredUrl = window.PPE_CONFIG && window.PPE_CONFIG.publicAppUrl;
-  let appUrl;
-  try {
-    appUrl = configuredUrl
-      ? new URL(configuredUrl)
-      : window.location.protocol === "https:"
-        ? new URL(window.location.href)
-        : null;
-  } catch {
-    throw new Error("publicAppUrl in config.js must be a valid HTTPS address.");
-  }
-
-  if (!appUrl || appUrl.protocol !== "https:") {
-    throw new Error("To create a shareable QR code, host the app over HTTPS or set publicAppUrl in config.js to its HTTPS address.");
-  }
-
-  appUrl.search = "";
-  appUrl.hash = "";
-  appUrl.searchParams.set("company", companyCode);
-  return appUrl.href;
-}
-
-function showCompanySetupMessage(message, type) {
-  companySetupMessage.textContent = message;
-  companySetupMessage.className = `notice notice-${type}`;
-  companySetupMessage.hidden = false;
-}
-
-function hideCompanySetupMessage() {
-  companySetupMessage.hidden = true;
-  companySetupMessage.textContent = "";
-  companySetupMessage.className = "notice";
 }
 
 function showWelcome() {
   welcomeView.hidden = false;
   loginView.hidden = true;
-  signInPanel.hidden = false;
-  signupPanel.hidden = true;
-  companySetupPanel.hidden = true;
-  companySetupSuccess.hidden = true;
   hideLoginMessage();
-  hideSignupMessage();
-  hideCompanySetupMessage();
 }
 
-function showLogin() {
+function showLogin(role = "worker") {
+  loginMode = role;
   welcomeView.hidden = true;
   loginView.hidden = false;
   signInPanel.hidden = false;
-  signupPanel.hidden = true;
-  companySetupPanel.hidden = true;
-  companySetupSuccess.hidden = true;
   hideLoginMessage();
-  hideSignupMessage();
-  hideCompanySetupMessage();
-  loginForm.elements.companyCode.focus();
-}
-
-function prefillCompanyCode(companyCode) {
-  const codePattern = /^[a-z0-9][a-z0-9_-]{0,39}$/;
-  if (!codePattern.test(companyCode)) {
-    return;
-  }
-  loginForm.elements.companyCode.value = companyCode;
-  signupForm.elements.companyCode.value = companyCode;
-}
-
-function renderCompanyQr(joinUrl) {
-  companyQrOutput.replaceChildren();
-  companyQrOutput.hidden = true;
-  downloadCompanyQrButton.hidden = true;
-
-  if (typeof window.QRCode !== "function") {
-    companyQrNotice.textContent = "The employee join link is ready, but the QR library could not be loaded. Share the link instead.";
-    companyQrNotice.className = "notice notice-info";
-    return;
-  }
-
-  try {
-    new window.QRCode(companyQrOutput, {
-      text: joinUrl,
-      width: 256,
-      height: 256,
-      correctLevel: window.QRCode.CorrectLevel.M
-    });
-    companyQrOutput.hidden = false;
-    downloadCompanyQrButton.hidden = false;
-    companyQrNotice.textContent = "Scan this code to open the app with your company code ready for signup.";
-    companyQrNotice.className = "notice notice-success";
-  } catch (error) {
-    companyQrNotice.textContent = `The employee join link is ready, but its QR code could not be generated. ${error.message || "Share the link instead."}`;
-    companyQrNotice.className = "notice notice-error";
-  }
-}
-
-async function copyText(text) {
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-
-  const temporaryInput = document.createElement("textarea");
-  temporaryInput.value = text;
-  temporaryInput.setAttribute("readonly", "");
-  temporaryInput.style.position = "fixed";
-  temporaryInput.style.left = "-9999px";
-  document.body.append(temporaryInput);
-  temporaryInput.select();
-  const copied = document.execCommand("copy");
-  temporaryInput.remove();
-  if (!copied) {
-    throw new Error("Clipboard access is unavailable. Select and copy the text manually.");
-  }
-}
-
-function showRolePicker(company) {
-  pendingCompany = company;
-  roleCompanyLabel.textContent = company.company_name;
-  roleSelect.replaceChildren();
-
-  const prompt = document.createElement("option");
-  prompt.value = "";
-  prompt.textContent = "Select your assigned role";
-  prompt.selected = true;
-  roleSelect.append(prompt);
-
-  for (const role of company.roles) {
-    const option = document.createElement("option");
-    option.value = role;
-    option.textContent = roleLabels[role];
-    roleSelect.append(option);
-  }
-
-  loginView.hidden = true;
-  roleView.hidden = false;
-  hideRoleMessage();
-}
-
-function hideRoleMessage() {
-  roleMessage.hidden = true;
-  roleMessage.textContent = "";
-  roleMessage.className = "notice";
+  const isProjectManager = role === "project_manager";
+  loginTitle.textContent = isProjectManager ? "Project Manager sign in" : "Employee sign in";
+  loginDescription.textContent = isProjectManager
+    ? "Sign in with your KJI Project Manager account."
+    : "Sign in with your KJI employee account.";
+  loginFormTitle.textContent = loginTitle.textContent;
+  loginForm.elements.email.focus();
 }
 
 function showAuthenticatedApp(company) {
   activeCompany = company;
-  pendingCompany = null;
   loginView.hidden = true;
-  roleView.hidden = true;
   appView.hidden = false;
   headerLabel.hidden = true;
   companyNameOutput.textContent = company.company_name;
   companyRoleOutput.textContent = roleLabels[company.role];
   companySession.hidden = false;
   const profile = company.profile || { employee_name: "", default_size: "" };
+  employeesTab.hidden = company.role !== "project_manager";
   profileForm.elements.email.value = authSession && authSession.user && authSession.user.email
     ? authSession.user.email
     : "";
@@ -743,11 +503,11 @@ function hideTrackingMessage() {
 
 function showPortalView(view) {
   const isWorker = activeCompany && activeCompany.role === "worker";
-  const isManager = Boolean(activeCompany && activeCompany.role !== "worker");
+  const isManager = Boolean(activeCompany && activeCompany.role === "project_manager");
   if (!isWorker && ["request", "tracking"].includes(view)) {
     view = "manager-requests";
   }
-  if (!isManager && ["dashboard", "manager-requests", "inventory", "reports"].includes(view)) {
+  if (!isManager && ["dashboard", "manager-requests", "employees", "inventory", "reports"].includes(view)) {
     view = "request";
   }
   if (
@@ -762,6 +522,7 @@ function showPortalView(view) {
   const isProfile = view === "profile";
   const isManagerDashboard = view === "dashboard";
   const isManagerRequests = view === "manager-requests";
+  const isEmployees = view === "employees";
   const isInventory = view === "inventory";
   const isReports = view === "reports";
   workerNav.hidden = !isWorker;
@@ -773,6 +534,7 @@ function showPortalView(view) {
   trackingView.hidden = !isTracking;
   profileView.hidden = !isProfile;
   managerRequestsView.hidden = !isManagerRequests;
+  employeesView.hidden = !isEmployees;
   inventoryView.hidden = !isInventory;
   reportsView.hidden = !isReports;
   managerDashboardTab.setAttribute("aria-pressed", String(isManagerDashboard));
@@ -780,6 +542,7 @@ function showPortalView(view) {
   trackingTab.setAttribute("aria-pressed", String(isTracking));
   profileTab.setAttribute("aria-pressed", String(isProfile));
   managerRequestsTab.setAttribute("aria-pressed", String(isManagerRequests));
+  employeesTab.setAttribute("aria-pressed", String(isEmployees));
   inventoryTab.setAttribute("aria-pressed", String(isInventory));
   reportsTab.setAttribute("aria-pressed", String(isReports));
   managerProfileTab.setAttribute("aria-pressed", String(isProfile));
@@ -1939,15 +1702,21 @@ loginForm.addEventListener("submit", async (event) => {
   loginButton.querySelector(".button-label").textContent = "Signing in...";
 
   try {
-    const companyCode = String(values.get("companyCode")).trim().toLowerCase();
     const result = await signIn(
       config,
-      companyCode,
       String(values.get("email")).trim(),
       String(values.get("password"))
     );
-    saveAuthSession(result.session, companyCode);
-    showRolePicker(result.company);
+    if (!result.company.roles.includes(loginMode)) {
+      const expectedRole = loginMode === "project_manager" ? "Project Manager" : "Employee";
+      throw new Error(`This account does not have ${expectedRole} access. Choose the other sign-in option or contact your Project Manager.`);
+    }
+    saveAuthSession(result.session, loginMode);
+    showAuthenticatedApp({ ...result.company, role: loginMode });
+    showPortalView(loginMode === "worker" ? "request" : "dashboard");
+    if (loginMode === "project_manager") {
+      loadManagerDashboard();
+    }
     loginForm.reset();
   } catch (error) {
     if (error && error.status === 429) {
@@ -1966,297 +1735,75 @@ loginForm.addEventListener("submit", async (event) => {
   }
 });
 
-signupForm.addEventListener("submit", async (event) => {
+employeeForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  hideSignupMessage();
+  employeeMessage.hidden = true;
 
-  if (!signupForm.reportValidity()) {
+  if (!employeeForm.reportValidity()) {
     return;
   }
 
-  const values = new FormData(signupForm);
+  const values = new FormData(employeeForm);
   const password = String(values.get("password"));
   if (password !== String(values.get("confirmPassword"))) {
-    showSignupMessage("The passwords do not match.", "error");
+    employeeMessage.textContent = "The passwords do not match.";
+    employeeMessage.className = "notice notice-error";
+    employeeMessage.hidden = false;
     return;
   }
 
   const config = getSupabaseConfig();
   if (!config) {
-    showSignupMessage("Shared sign-in is not configured. Add the Supabase project URL and anon key to config.js.", "error");
+    employeeMessage.textContent = "Shared sign-in is not configured. Add the Supabase project URL and anon key to config.js.";
+    employeeMessage.className = "notice notice-error";
+    employeeMessage.hidden = false;
     return;
   }
 
-  signupButton.disabled = true;
-  signupButton.querySelector(".button-label").textContent = "Creating account...";
-
+  employeeButton.disabled = true;
+  employeeButton.querySelector(".button-label").textContent = "Creating account...";
   try {
-    const companyCode = String(values.get("companyCode")).trim().toLowerCase();
-    const result = await signUp(
-      config,
-      companyCode,
-      String(values.get("email")).trim(),
-      password,
-      String(values.get("employeeName")).trim(),
-      String(values.get("defaultSize")).trim()
-    );
-    if (result.session) {
-      saveAuthSession(result.session, companyCode);
-      signupForm.reset();
-      showRolePicker(result.company);
-      return;
-    }
-
-    signupForm.reset();
-    signupPanel.hidden = true;
-    signInPanel.hidden = false;
-    loginForm.elements.companyCode.value = companyCode;
-    loginForm.elements.email.value = String(values.get("email")).trim();
-    showLoginMessage(
-      "Account created, but Supabase is still requiring email confirmation. Disable Confirm email under Supabase Authentication → Sign In / Providers → Email. Accounts created before changing this setting may need manual confirmation by a project admin.",
-      "error"
-    );
-  } catch (error) {
-    showSignupMessage(error.message || "Account creation failed. Check the company code and try again.", "error");
-  } finally {
-    signupButton.disabled = false;
-    signupButton.querySelector(".button-label").textContent = "Create account";
-  }
-});
-
-companySetupForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  hideCompanySetupMessage();
-
-  if (!companySetupForm.reportValidity()) {
-    return;
-  }
-
-  const config = getSupabaseConfig();
-  if (!config) {
-    showCompanySetupMessage("Shared sign-in is not configured. Add the Supabase project URL and anon key to config.js.", "error");
-    return;
-  }
-
-  const values = new FormData(companySetupForm);
-  const password = String(values.get("password"));
-  if (password !== String(values.get("confirmPassword"))) {
-    showCompanySetupMessage("The passwords do not match.", "error");
-    return;
-  }
-
-  companySetupButton.disabled = true;
-  companySetupButton.querySelector(".button-label").textContent = "Creating company...";
-
-  try {
-    const companyCode = String(values.get("companyCode")).trim().toLowerCase();
-    const details = {
-      companyCode,
-      companyName: String(values.get("companyName")).trim(),
-      employeeName: String(values.get("employeeName")).trim(),
-      defaultSize: String(values.get("defaultSize")).trim(),
-      email: String(values.get("email")).trim(),
-      password
-    };
-    const result = await signUpCompany(config, details);
-    if (result.session) {
-      saveAuthSession(result.session, companyCode);
-    } else {
-      clearAuthSession();
-    }
-    pendingCompany = null;
-    createdCompanyCode = companyCode;
-    createdCompanyEmail = details.email;
-    createdCompanyJoinUrl = null;
-    createdCompanyName.textContent = `${details.companyName} has been set up. Your account is the first Project Manager.`;
-    companyCodeValue.textContent = companyCode;
-    companySetupContinueButton.textContent = authSession ? "Continue to workspace" : "Continue to log in";
-    companySetupPanel.hidden = true;
-    companySetupSuccess.hidden = false;
-    companySetupContinueButton.focus();
-
+    const response = await authenticatedFetch(config, `${config.baseUrl}/functions/v1/create-kji-employee`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        employee_name: String(values.get("employeeName")).trim(),
+        email: String(values.get("email")).trim(),
+        default_size: String(values.get("defaultSize")).trim(),
+        password
+      })
+    });
+    let result;
     try {
-      createdCompanyJoinUrl = getCompanyJoinUrl(companyCode);
-      companyJoinLink.href = createdCompanyJoinUrl;
-      companyJoinLink.textContent = createdCompanyJoinUrl;
-      companyJoinLink.hidden = false;
-      copyCompanyLinkButton.hidden = false;
-      renderCompanyQr(createdCompanyJoinUrl);
-    } catch (error) {
-      companyJoinLink.hidden = true;
-      copyCompanyLinkButton.hidden = true;
-      companyQrOutput.hidden = true;
-      downloadCompanyQrButton.hidden = true;
-      companyQrNotice.textContent = error.message || "A public HTTPS app URL is required to create a shareable employee join link.";
-      companyQrNotice.className = "notice notice-info";
+      result = await response.json();
+    } catch {
+      result = null;
+    }
+    if (!response.ok) {
+      throw createApiError(response, `Employee account creation failed: ${getApiError(response, result)}`);
+    }
+    if (!result || result.created !== true || typeof result.email !== "string") {
+      throw new Error("The employee account service returned an invalid response. Contact your Supabase administrator before retrying.");
     }
 
-    companySetupForm.reset();
+    employeeForm.reset();
+    employeeMessage.textContent = `Employee account created for ${result.email}. Share the initial password privately.`;
+    employeeMessage.className = "notice notice-success";
+    employeeMessage.hidden = false;
   } catch (error) {
-    showCompanySetupMessage(error.message || "Company setup failed. Check the details and try again.", "error");
+    employeeMessage.textContent = error.message || "Employee account creation failed. Please try again.";
+    employeeMessage.className = "notice notice-error";
+    employeeMessage.hidden = false;
   } finally {
-    companySetupButton.disabled = false;
-    companySetupButton.querySelector(".button-label").textContent = "Create company";
+    employeeButton.disabled = false;
+    employeeButton.querySelector(".button-label").textContent = "Create employee account";
   }
 });
 
-welcomeLoginButton.addEventListener("click", showLogin);
-welcomeSignupButton.addEventListener("click", () => {
-  welcomeView.hidden = true;
-  loginView.hidden = false;
-  signInPanel.hidden = true;
-  signupPanel.hidden = false;
-  companySetupPanel.hidden = true;
-  companySetupSuccess.hidden = true;
-  hideSignupMessage();
-  signupForm.elements.employeeName.focus();
-});
-welcomeCompanySetupButton.addEventListener("click", () => {
-  welcomeView.hidden = true;
-  loginView.hidden = false;
-  signInPanel.hidden = true;
-  signupPanel.hidden = true;
-  companySetupPanel.hidden = false;
-  companySetupSuccess.hidden = true;
-  hideCompanySetupMessage();
-  companySetupForm.elements.companyName.focus();
-});
-backToWelcomeButtons.forEach((button) => button.addEventListener("click", showWelcome));
-
-document.querySelector("#company-setup-login").addEventListener("click", showLogin);
-companySetupContinueButton.addEventListener("click", async () => {
-  if (authSession && createdCompanyCode) {
-    try {
-      const config = getSupabaseConfig();
-      if (!config) {
-        throw new Error("Shared sign-in is not configured. Add the Supabase project URL and anon key to config.js.");
-      }
-      const session = await getValidAuthSession(config);
-      const company = await getCompanyContext(config, session.access_token, createdCompanyCode);
-      if (!company.roles.includes("project_manager")) {
-        throw new Error("Your company was created, but the account is missing its Project Manager role. Contact your project administrator.");
-      }
-      showRolePicker(company);
-      return;
-    } catch (error) {
-      try {
-        clearAuthSession();
-      } catch (clearError) {
-        error.message = `${error.message || ""} ${clearError.message}`;
-      }
-      showLogin();
-      prefillCompanyCode(createdCompanyCode);
-      loginForm.elements.email.value = createdCompanyEmail || "";
-      showLoginMessage(
-        `Your company was created, but manager access could not be verified. Check the Supabase email-confirmation setting and your Project Manager membership, or contact your project administrator. ${error.message || ""}`,
-        "error"
-      );
-      return;
-    }
-  }
-
-  showLogin();
-  prefillCompanyCode(createdCompanyCode || "");
-  loginForm.elements.email.value = createdCompanyEmail || "";
-  showLoginMessage(
-    "Company created, but Supabase is still requiring email confirmation. Disable Confirm email under Supabase Authentication → Sign In / Providers → Email. A project admin may need to manually confirm this existing account.",
-    "error"
-  );
-});
-
-copyCompanyCodeButton.addEventListener("click", async () => {
-  try {
-    await copyText(companyCodeValue.textContent);
-    companyQrNotice.textContent = "Company code copied.";
-    companyQrNotice.className = "notice notice-success";
-  } catch (error) {
-    companyQrNotice.textContent = error.message || "The company code could not be copied.";
-    companyQrNotice.className = "notice notice-error";
-  }
-});
-
-copyCompanyLinkButton.addEventListener("click", async () => {
-  try {
-    await copyText(createdCompanyJoinUrl);
-    companyQrNotice.textContent = "Employee join link copied.";
-    companyQrNotice.className = "notice notice-success";
-  } catch (error) {
-    companyQrNotice.textContent = error.message || "The employee join link could not be copied.";
-    companyQrNotice.className = "notice notice-error";
-  }
-});
-
-downloadCompanyQrButton.addEventListener("click", () => {
-  const canvas = companyQrOutput.querySelector("canvas");
-  const image = companyQrOutput.querySelector("img");
-  const dataUrl = canvas
-    ? canvas.toDataURL("image/png")
-    : image && image.src.startsWith("data:image/")
-      ? image.src
-      : null;
-  if (!dataUrl) {
-    companyQrNotice.textContent = "The QR image is not available to download. Use the employee join link instead.";
-    companyQrNotice.className = "notice notice-error";
-    return;
-  }
-
-  const imageType = /^data:image\/([a-z0-9.+-]+);/i.exec(dataUrl);
-  const extension = imageType && imageType[1] === "jpeg" ? "jpg" : imageType ? imageType[1] : "png";
-  const downloadLink = document.createElement("a");
-  downloadLink.href = dataUrl;
-  downloadLink.download = `company-join-qr.${extension}`;
-  downloadLink.click();
-});
-
-showSignupButton.addEventListener("click", () => {
-  welcomeView.hidden = true;
-  companySetupPanel.hidden = true;
-  companySetupSuccess.hidden = true;
-  signupPanel.hidden = false;
-  signInPanel.hidden = true;
-  hideLoginMessage();
-  hideSignupMessage();
-  signupForm.elements.companyCode.value = loginForm.elements.companyCode.value;
-  signupForm.elements.email.value = loginForm.elements.email.value;
-  signupForm.elements.employeeName.focus();
-});
-
-showLoginButton.addEventListener("click", () => {
-  welcomeView.hidden = true;
-  companySetupPanel.hidden = true;
-  companySetupSuccess.hidden = true;
-  signupPanel.hidden = true;
-  signInPanel.hidden = false;
-  hideSignupMessage();
-  loginForm.elements.companyCode.value = signupForm.elements.companyCode.value;
-  loginForm.elements.email.value = signupForm.elements.email.value;
-  loginForm.elements.companyCode.focus();
-});
-
-prefillCompanyCode(new URLSearchParams(window.location.search).get("company") || "");
-
-roleForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  hideRoleMessage();
-
-  if (!roleForm.reportValidity()) {
-    return;
-  }
-  const role = String(new FormData(roleForm).get("role"));
-  if (!authSession || !pendingCompany || !pendingCompany.roles.includes(role)) {
-    roleMessage.textContent = "That role is not assigned to your company account.";
-    roleMessage.className = "notice notice-error";
-    roleMessage.hidden = false;
-    return;
-  }
-
-  showAuthenticatedApp({ ...pendingCompany, role });
-  roleForm.reset();
-  showPortalView(role === "worker" ? "request" : "dashboard");
-  if (role !== "worker") {
-    loadManagerDashboard();
-  }
-});
+welcomeLoginButton.addEventListener("click", () => showLogin("worker"));
+welcomeManagerLoginButton.addEventListener("click", () => showLogin("project_manager"));
+backToWelcomeButton.addEventListener("click", showWelcome);
+employeesTab.addEventListener("click", () => showPortalView("employees"));
 
 async function signOut() {
   const config = getSupabaseConfig();
@@ -2268,19 +1815,13 @@ async function signOut() {
     clearSessionError = error;
   }
   activeCompany = null;
-  pendingCompany = null;
-  createdCompanyCode = null;
-  createdCompanyEmail = null;
-  createdCompanyJoinUrl = null;
+  loginMode = "worker";
   companySession.hidden = true;
   headerLabel.hidden = false;
-  companySetupForm.reset();
   showWelcome();
-  roleView.hidden = true;
   appView.hidden = true;
   loginForm.reset();
-  signupForm.reset();
-  roleForm.reset();
+  employeeForm.reset();
   profileForm.reset();
   form.reset();
   form.hidden = false;
@@ -2300,11 +1841,9 @@ async function signOut() {
   }
   inventoryList.replaceChildren();
   reportsContent.replaceChildren();
-  showPortalView("request");
   hideMessage();
   hideTrackingMessage();
   hideLoginMessage();
-  hideSignupMessage();
   hideProfileMessage();
 
   if (clearSessionError) {
@@ -2334,7 +1873,6 @@ async function signOut() {
 }
 
 signOutButton.addEventListener("click", signOut);
-roleSignOutButton.addEventListener("click", signOut);
 
 requestTab.addEventListener("click", () => showPortalView("request"));
 trackingTab.addEventListener("click", () => showPortalView("tracking"));

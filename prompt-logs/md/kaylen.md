@@ -298,3 +298,29 @@
 **Files changed:**
 > script.js
 > prompt-logs/md/kaylen.md
+
+## KJI-only sign-in and employee accounts
+
+**Date and time:** 2026-12-08 15:49:08 -07:00
+
+**Prompt:**
+> format the sign in so it can be as easy as possible. I want the app just to be for KJI construction which is our supabase company. And then there should be the project manger sign in and then there will be no code to give to employes and they can just sign in and there requests will get sent to PM or PMs
+
+**Clarifications:**
+> Project Managers create employee accounts and set their initial password to share privately. Project Manager and Admin are the same role. Request notifications go to Project Managers only.
+
+**Summary of response:**
+> Replaced public company-code signup and role selection with separate KJI Employee and Project Manager/Admin sign-in. Added a Project Manager-only employee account creation function and Employees screen, routed sessions by selected role, and limited request email recipients to Project Managers. Updated the schema migration, setup guidance, spec, and this prompt log. Browser smoke tests passed with mocked Supabase responses. The migration and Edge Functions still need to be applied/deployed to the Supabase project.
+
+**Files changed:**
+> config.js
+> index.html
+> style.css
+> script.js
+> supabase/schema.sql
+> supabase/migrations/20261208153000_kji_single_company_access.sql
+> supabase/functions/create-kji-employee/index.ts
+> supabase/functions/send-request-notification/index.ts
+> README.md
+> spec.md
+> prompt-logs/md/kaylen.md
