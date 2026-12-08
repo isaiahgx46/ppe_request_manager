@@ -1,0 +1,8 @@
+[functions.submit-kji-request]
+verify_jwt = false
+
+[functions.track-kji-request]
+verify_jwt = false
+
+[functions.send-request-notification]
+verify_jwt = false

@@ -34,31 +34,19 @@ Deno.serve(async (request) => {
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const resendApiKey = Deno.env.get("RESEND_API_KEY");
   const sender = Deno.env.get("RESEND_FROM_EMAIL");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey || !resendApiKey || !sender) {
+  if (!supabaseUrl || !serviceRoleKey || !resendApiKey || !sender) {
     return jsonResponse({ error: "Email notification is not configured on the server." }, 500);
   }
 
   const authorization = request.headers.get("Authorization");
-  if (!authorization || !authorization.startsWith("Bearer ")) {
-    return jsonResponse({ error: "Sign in before sending a request notification." }, 401);
+  if (authorization !== `Bearer ${serviceRoleKey}`) {
+    return jsonResponse({ error: "This notification endpoint is for internal use only." }, 401);
   }
 
   try {
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authorization } },
-      auth: { autoRefreshToken: false, persistSession: false }
-    });
-    const { data: userData, error: userError } = await userClient.auth.getUser();
-    const user = userData.user;
-    if (userError || !user || !user.email) {
-      return jsonResponse({ error: "Your signed-in account email could not be verified." }, 401);
-    }
-    const userEmail = user.email;
-
     let payload: unknown;
     try {
       payload = await request.json();
@@ -78,17 +66,32 @@ Deno.serve(async (request) => {
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false }
     });
+    const { data: companies, error: companyError } = await admin
+      .from("companies")
+      .select("company_id")
+      .eq("company_name", "KJI Construction")
+      .limit(2);
+    if (companyError) {
+      throw new Error("The KJI Construction company could not be verified.");
+    }
+    if (!companies || companies.length !== 1) {
+      throw new Error("Exactly one KJI Construction company must be configured.");
+    }
+
     const { data: submittedRequest, error: requestError } = await admin
       .from("requests")
-      .select("request_id,company_id,submitted_by,employee_name,ppe_type,quantity,condition_description,size_info,reason,urgency,task_performed,taken_from_stock,status,created_at,photo_path")
+      .select("request_id,company_id,submitted_by,employee_name,employee_email,ppe_type,quantity,condition_description,size_info,reason,urgency,task_performed,taken_from_stock,status,created_at,photo_path")
       .eq("request_id", requestId)
-      .eq("submitted_by", user.id)
+      .eq("company_id", companies[0].company_id)
       .maybeSingle();
     if (requestError) {
       throw new Error("The request record could not be verified.");
     }
     if (!submittedRequest) {
-      return jsonResponse({ error: "The request was not found for your account." }, 404);
+      return jsonResponse({ error: "The KJI request could not be found." }, 404);
+    }
+    if (submittedRequest.submitted_by !== null || !submittedRequest.employee_email) {
+      return jsonResponse({ error: "Only a public KJI request can be notified through this endpoint." }, 403);
     }
 
     const { data: memberships, error: membershipError } = await admin
@@ -117,8 +120,6 @@ Deno.serve(async (request) => {
     if (managerEmails.size === 0) {
       return jsonResponse({ error: "No company manager email is available for this request." }, 409);
     }
-    managerEmails.delete(userEmail.toLowerCase());
-
     const { data: photoData, error: photoError } = await admin.storage
       .from("ppe-request-photos")
       .createSignedUrl(submittedRequest.photo_path, 86400);
@@ -132,7 +133,7 @@ Deno.serve(async (request) => {
     const fields = [
       ["Request ID", submittedRequest.request_id],
       ["Employee", submittedRequest.employee_name],
-      ["Email", userEmail],
+      ["Email", submittedRequest.employee_email],
       ["Status", submittedRequest.status],
       ["PPE type", submittedRequest.ppe_type],
       ["Quantity", submittedRequest.quantity],
@@ -157,11 +158,10 @@ Deno.serve(async (request) => {
       },
       body: JSON.stringify({
         from: sender,
-        to: userEmail,
-        ...(managerEmails.size > 0 ? { bcc: [...managerEmails.values()] } : {}),
-        subject: `PPE request received: ${submittedRequest.ppe_type}`,
-        html: `<h1>PPE request received</h1><p>Your company's request is saved in PPE Request Manager.</p><table>${htmlFields}</table><p><a href="${escapeHtml(photoUrl)}">View the attached PPE photo (link expires in 24 hours)</a></p>`,
-        text: `PPE request received\n\n${textFields}\n\nPhoto link (expires in 24 hours): ${photoUrl}`
+        to: [...managerEmails.values()],
+        subject: `New KJI PPE request: ${submittedRequest.ppe_type}`,
+        html: `<h1>New KJI PPE request</h1><p>A PPE request was submitted for KJI Construction.</p><table>${htmlFields}</table><p><a href="${escapeHtml(photoUrl)}">View the attached PPE photo (link expires in 24 hours)</a></p>`,
+        text: `New KJI PPE request\n\n${textFields}\n\nPhoto link (expires in 24 hours): ${photoUrl}`
       })
     });
     if (!emailResponse.ok) {

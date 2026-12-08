@@ -5,38 +5,30 @@ const signInPanel = document.querySelector("#signin-panel");
 const loginTitle = document.querySelector("#login-title");
 const loginDescription = document.querySelector("#login-description");
 const loginFormTitle = document.querySelector("#login-form-title");
-const welcomeLoginButton = document.querySelector("#welcome-login");
+const welcomeSubmitRequestButton = document.querySelector("#welcome-submit-request");
 const welcomeManagerLoginButton = document.querySelector("#welcome-manager-login");
+const welcomeTrackRequestButton = document.querySelector("#welcome-track-request");
 const backToWelcomeButton = document.querySelector("#back-to-welcome-signin");
+const backToWelcomeRequestButton = document.querySelector("#back-to-welcome-request");
+const openRequestTrackingButton = document.querySelector("#open-request-tracking");
+const backToPublicRequestButton = document.querySelector("#back-to-public-request");
 const appView = document.querySelector("#app-view");
 const loginForm = document.querySelector("#login-form");
-const profileForm = document.querySelector("#profile-form");
 const loginMessage = document.querySelector("#login-message");
 const loginSetupNotice = document.querySelector("#login-setup-notice");
 const loginButton = document.querySelector("#login-button");
-const employeeForm = document.querySelector("#employee-form");
-const employeeMessage = document.querySelector("#employee-message");
-const employeeButton = document.querySelector("#employee-button");
-const saveProfileButton = document.querySelector("#save-profile-button");
-const profileMessage = document.querySelector("#profile-message");
-const profileView = document.querySelector("#profile-view");
 const headerLabel = document.querySelector("#header-label");
 const companySession = document.querySelector("#company-session");
 const companyNameOutput = document.querySelector("#company-name");
 const companyRoleOutput = document.querySelector("#company-role");
 const signOutButton = document.querySelector("#sign-out");
-const profileTab = document.querySelector("#profile-tab");
-const workerNav = document.querySelector("#worker-nav");
 const managerNav = document.querySelector("#manager-nav");
 const managerDashboardTab = document.querySelector("#manager-dashboard-tab");
 const managerRequestsTab = document.querySelector("#manager-requests-tab");
-const employeesTab = document.querySelector("#employees-tab");
 const inventoryTab = document.querySelector("#inventory-tab");
 const reportsTab = document.querySelector("#reports-tab");
-const managerProfileTab = document.querySelector("#manager-profile-tab");
 const managerDashboardView = document.querySelector("#manager-dashboard-view");
 const managerRequestsView = document.querySelector("#manager-requests-view");
-const employeesView = document.querySelector("#employees-view");
 const inventoryView = document.querySelector("#inventory-view");
 const reportsView = document.querySelector("#reports-view");
 const managerRequestsList = document.querySelector("#manager-requests-list");
@@ -65,7 +57,6 @@ const submitButton = document.querySelector("#submit-button");
 const confirmation = document.querySelector("#confirmation");
 const requestIdOutput = document.querySelector("#request-id");
 const requestEmailMessage = document.querySelector("#request-email-message");
-const retryRequestEmailButton = document.querySelector("#retry-request-email");
 const newRequestButton = document.querySelector("#new-request");
 const printRequestButton = document.querySelector("#print-request-button");
 const printRequestView = document.querySelector("#print-request");
@@ -73,6 +64,7 @@ const printCompany = document.querySelector("#print-company");
 const printRequestId = document.querySelector("#print-request-id");
 const printSubmittedAt = document.querySelector("#print-submitted-at");
 const printEmployeeName = document.querySelector("#print-employee-name");
+const printEmployeeEmail = document.querySelector("#print-employee-email");
 const printPpeType = document.querySelector("#print-ppe-type");
 const printQuantity = document.querySelector("#print-quantity");
 const printUrgency = document.querySelector("#print-urgency");
@@ -84,8 +76,6 @@ const printTakenFromStock = document.querySelector("#print-taken-from-stock");
 const photoInput = document.querySelector("#photo");
 const requestView = document.querySelector("#request-view");
 const trackingView = document.querySelector("#tracking-view");
-const requestTab = document.querySelector("#request-tab");
-const trackingTab = document.querySelector("#tracking-tab");
 const trackingForm = document.querySelector("#tracking-form");
 const trackingInput = document.querySelector("#tracking-id");
 const trackingMessage = document.querySelector("#tracking-message");
@@ -102,16 +92,9 @@ let authSession = null;
 let authRole = null;
 let authRefreshPromise = null;
 let activeCompany = null;
-let loginMode = "worker";
 let loginCooldownUntil = 0;
 let lastSubmittedRequestId = null;
 const managerRequestsById = new Map();
-const roleLabels = {
-  worker: "Worker",
-  supervisor: "Supervisor",
-  safety_manager: "Safety manager",
-  project_manager: "Project manager"
-};
 const requestStatusClasses = {
   Pending: "status-pending",
   Approved: "status-approved",
@@ -180,8 +163,8 @@ function normalizeAuthSession(session) {
 
 function saveAuthSession(session, role) {
   const normalizedSession = normalizeAuthSession(session);
-  if (!["worker", "project_manager"].includes(role)) {
-    throw new Error("Choose Employee or Project Manager sign-in before continuing.");
+  if (role !== "project_manager") {
+    throw new Error("Only Project Manager accounts can sign in.");
   }
   authSession = normalizedSession;
   authRole = role;
@@ -289,6 +272,11 @@ async function restoreSavedAuthSession() {
     if (!savedState || typeof savedState.role !== "string") {
       throw new Error("The saved sign-in choice is incomplete.");
     }
+    if (savedState.role !== "project_manager") {
+      clearAuthSession();
+      showWelcome();
+      return;
+    }
     saveAuthSession(savedState.session, savedState.role);
   } catch (error) {
     try {
@@ -316,10 +304,8 @@ async function restoreSavedAuthSession() {
       throw new Error("This account no longer has the role saved for this browser. Sign in using the other option or contact your Project Manager.");
     }
     showAuthenticatedApp({ ...company, role });
-    showPortalView(role === "worker" ? "request" : "dashboard");
-    if (role === "project_manager") {
-      loadManagerDashboard();
-    }
+    showPortalView("dashboard");
+    loadManagerDashboard();
   } catch (error) {
     if (error.status === 400 || error.status === 401) {
       try {
@@ -348,18 +334,6 @@ function hideLoginMessage() {
   loginMessage.className = "notice";
 }
 
-function showProfileMessage(message, type) {
-  profileMessage.textContent = message;
-  profileMessage.className = `notice notice-${type}`;
-  profileMessage.hidden = false;
-}
-
-function hideProfileMessage() {
-  profileMessage.hidden = true;
-  profileMessage.textContent = "";
-  profileMessage.className = "notice";
-}
-
 async function getCompanyContext(config, accessToken) {
   const response = await fetch(`${config.baseUrl}/rest/v1/rpc/get_kji_company_context`, {
     method: "POST",
@@ -386,21 +360,9 @@ async function getCompanyContext(config, accessToken) {
     || typeof company.company_name !== "string"
     || !Array.isArray(company.roles)
     || company.roles.length === 0
-    || company.roles.some((role) => !Object.prototype.hasOwnProperty.call(roleLabels, role))
+    || company.roles.some((role) => typeof role !== "string")
   ) {
     throw new Error("No matching company membership was found for this account. Contact your company administrator.");
-  }
-
-  if (
-    company.profile !== null
-    && company.profile !== undefined
-    && (
-      typeof company.profile !== "object"
-      || typeof company.profile.employee_name !== "string"
-      || typeof company.profile.default_size !== "string"
-    )
-  ) {
-    throw new Error("The company profile service returned invalid employee details.");
   }
 
   return company;
@@ -436,22 +398,58 @@ async function signIn(config, email, password) {
 function showWelcome() {
   welcomeView.hidden = false;
   loginView.hidden = true;
+  appView.hidden = true;
   hideLoginMessage();
 }
 
-function showLogin(role = "worker") {
-  loginMode = role;
+function showLogin() {
   welcomeView.hidden = true;
   loginView.hidden = false;
+  appView.hidden = true;
   signInPanel.hidden = false;
   hideLoginMessage();
-  const isProjectManager = role === "project_manager";
-  loginTitle.textContent = isProjectManager ? "Project Manager sign in" : "Employee sign in";
-  loginDescription.textContent = isProjectManager
-    ? "Sign in with your KJI Project Manager account."
-    : "Sign in with your KJI employee account.";
-  loginFormTitle.textContent = loginTitle.textContent;
   loginForm.elements.email.focus();
+}
+
+function showPublicRequestForm() {
+  welcomeView.hidden = true;
+  loginView.hidden = true;
+  appView.hidden = false;
+  companySession.hidden = true;
+  headerLabel.hidden = false;
+  managerNav.hidden = true;
+  managerDashboardView.hidden = true;
+  managerRequestsView.hidden = true;
+  inventoryView.hidden = true;
+  reportsView.hidden = true;
+  trackingView.hidden = true;
+  requestView.hidden = false;
+  form.reset();
+  form.hidden = false;
+  confirmation.hidden = true;
+  setupNotice.hidden = Boolean(getSupabaseConfig());
+  hideMessage();
+  form.querySelector('input[name="employeeName"]').focus();
+}
+
+function showPublicRequestTracking(requestId = "") {
+  welcomeView.hidden = true;
+  loginView.hidden = true;
+  appView.hidden = false;
+  companySession.hidden = true;
+  headerLabel.hidden = false;
+  managerNav.hidden = true;
+  managerDashboardView.hidden = true;
+  managerRequestsView.hidden = true;
+  inventoryView.hidden = true;
+  reportsView.hidden = true;
+  requestView.hidden = true;
+  trackingView.hidden = false;
+  trackingForm.reset();
+  trackingInput.value = requestId;
+  trackingResult.hidden = true;
+  hideTrackingMessage();
+  trackingInput.focus();
 }
 
 function showAuthenticatedApp(company) {
@@ -460,21 +458,8 @@ function showAuthenticatedApp(company) {
   appView.hidden = false;
   headerLabel.hidden = true;
   companyNameOutput.textContent = company.company_name;
-  companyRoleOutput.textContent = roleLabels[company.role];
+  companyRoleOutput.textContent = "Project Manager";
   companySession.hidden = false;
-  const profile = company.profile || { employee_name: "", default_size: "" };
-  employeesTab.hidden = company.role !== "project_manager";
-  profileForm.elements.email.value = authSession && authSession.user && authSession.user.email
-    ? authSession.user.email
-    : "";
-  profileForm.elements.employeeName.value = profile.employee_name;
-  profileForm.elements.defaultSize.value = profile.default_size;
-  fillRequestProfile(profile);
-}
-
-function fillRequestProfile(profile) {
-  form.elements.employeeName.value = profile.employee_name;
-  form.elements.sizeInfo.value = profile.default_size;
 }
 
 function showMessage(message, type) {
@@ -502,96 +487,37 @@ function hideTrackingMessage() {
 }
 
 function showPortalView(view) {
-  const isWorker = activeCompany && activeCompany.role === "worker";
-  const isManager = Boolean(activeCompany && activeCompany.role === "project_manager");
-  if (!isWorker && ["request", "tracking"].includes(view)) {
-    view = "manager-requests";
+  if (!activeCompany || activeCompany.role !== "project_manager") {
+    return;
   }
-  if (!isManager && ["dashboard", "manager-requests", "employees", "inventory", "reports"].includes(view)) {
-    view = "request";
+  const views = ["dashboard", "manager-requests", "inventory", "reports"];
+  if (!views.includes(view)) {
+    view = "dashboard";
   }
-  if (
-    activeCompany
-    && !["safety_manager", "project_manager"].includes(activeCompany.role)
-    && ["inventory", "reports"].includes(view)
-  ) {
-    view = "manager-requests";
-  }
-  const isRequest = view === "request";
-  const isTracking = view === "tracking";
-  const isProfile = view === "profile";
   const isManagerDashboard = view === "dashboard";
   const isManagerRequests = view === "manager-requests";
-  const isEmployees = view === "employees";
   const isInventory = view === "inventory";
   const isReports = view === "reports";
-  workerNav.hidden = !isWorker;
-  managerNav.hidden = !isManager;
-  inventoryTab.hidden = !["safety_manager", "project_manager"].includes(activeCompany && activeCompany.role);
-  reportsTab.hidden = !["safety_manager", "project_manager"].includes(activeCompany && activeCompany.role);
+  managerNav.hidden = false;
+  inventoryTab.hidden = false;
+  reportsTab.hidden = false;
   managerDashboardView.hidden = !isManagerDashboard;
-  requestView.hidden = !isRequest;
-  trackingView.hidden = !isTracking;
-  profileView.hidden = !isProfile;
+  requestView.hidden = true;
+  trackingView.hidden = true;
   managerRequestsView.hidden = !isManagerRequests;
-  employeesView.hidden = !isEmployees;
   inventoryView.hidden = !isInventory;
   reportsView.hidden = !isReports;
   managerDashboardTab.setAttribute("aria-pressed", String(isManagerDashboard));
-  requestTab.setAttribute("aria-pressed", String(isRequest));
-  trackingTab.setAttribute("aria-pressed", String(isTracking));
-  profileTab.setAttribute("aria-pressed", String(isProfile));
   managerRequestsTab.setAttribute("aria-pressed", String(isManagerRequests));
-  employeesTab.setAttribute("aria-pressed", String(isEmployees));
   inventoryTab.setAttribute("aria-pressed", String(isInventory));
   reportsTab.setAttribute("aria-pressed", String(isReports));
-  managerProfileTab.setAttribute("aria-pressed", String(isProfile));
-
-  if (isTracking) {
-    trackingInput.focus();
-  } else if (isProfile) {
-    profileForm.elements.employeeName.focus();
-  }
-}
-
-async function saveEmployeeProfile(config, companyId, employeeName, defaultSize) {
-  const response = await authenticatedFetch(config, `${config.baseUrl}/rest/v1/rpc/save_employee_profile`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      p_company_id: companyId,
-      p_employee_name: employeeName,
-      p_default_size: defaultSize
-    })
-  });
-
-  let profile;
-  try {
-    profile = await response.json();
-  } catch {
-    profile = null;
-  }
-
-  if (!response.ok) {
-    throw new Error(`Profile could not be saved: ${getApiError(response, profile)}`);
-  }
-  if (
-    !profile
-    || typeof profile.employee_name !== "string"
-    || typeof profile.default_size !== "string"
-  ) {
-    throw new Error("The profile service returned invalid employee details.");
-  }
-
-  return profile;
 }
 
 function getRequestFields() {
   const values = new FormData(form);
   return {
     employee_name: String(values.get("employeeName")).trim(),
+    employee_email: String(values.get("employeeEmail")).trim(),
     ppe_type: String(values.get("ppeType")),
     quantity: Number(values.get("quantity")),
     condition_description: String(values.get("conditionDescription")).trim(),
@@ -605,11 +531,12 @@ function getRequestFields() {
 
 function renderPrintableRequest(request, requestId) {
   const submittedAt = new Date().toISOString();
-  printCompany.textContent = activeCompany.company_name;
+  printCompany.textContent = activeCompany ? activeCompany.company_name : "KJI Construction";
   printRequestId.textContent = requestId;
   printSubmittedAt.dateTime = submittedAt;
   printSubmittedAt.textContent = formatDateTime(submittedAt);
   printEmployeeName.textContent = request.employee_name;
+  printEmployeeEmail.textContent = request.employee_email;
   printPpeType.textContent = request.ppe_type;
   printQuantity.textContent = String(request.quantity);
   printUrgency.textContent = request.urgency;
@@ -658,13 +585,14 @@ function formatCooldown(milliseconds) {
   return `${seconds} second${seconds === 1 ? "" : "s"}`;
 }
 
-async function getTrackedRequest(config, requestId, companyId) {
-  const response = await authenticatedFetch(config, `${config.baseUrl}/rest/v1/rpc/track_request`, {
+async function getTrackedRequest(config, requestId) {
+  const response = await fetch(`${config.baseUrl}/functions/v1/track-kji-request`, {
     method: "POST",
     headers: {
+      apikey: config.anonKey,
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ p_request_id: requestId, p_company_id: companyId })
+    body: JSON.stringify({ request_id: requestId })
   });
 
   let result;
@@ -1490,107 +1418,10 @@ function createForecastSection(items) {
   return section;
 }
 
-async function uploadPhoto(config, companyId, requestId, file, extension) {
-  const path = `${companyId}/${requestId}.${extension}`;
-  const response = await authenticatedFetch(
-    config,
-    `${config.baseUrl}/storage/v1/object/ppe-request-photos/${path}`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": file.type,
-        "x-upsert": "false"
-      },
-      body: file
-    }
-  );
-
-  if (!response.ok) {
-    let body;
-    try {
-      body = await response.json();
-    } catch {
-      body = null;
-    }
-    throw new Error(`Photo upload failed: ${getApiError(response, body)}`);
-  }
-
-  return path;
-}
-
-async function insertRequest(config, request, requestId, companyId) {
-  const response = await authenticatedFetch(config, `${config.baseUrl}/rest/v1/requests`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Prefer: "return=minimal"
-    },
-    body: JSON.stringify({
-      request_id: requestId,
-      company_id: companyId,
-      ...request,
-      photo_path: request.photo_path,
-      status: "Pending"
-    })
-  });
-
-  if (!response.ok) {
-    let body;
-    try {
-      body = await response.json();
-    } catch {
-      body = null;
-    }
-    throw new Error(`Request could not be saved: ${getApiError(response, body)}`);
-  }
-}
-
 function showRequestEmailMessage(message, type) {
   requestEmailMessage.textContent = message;
   requestEmailMessage.className = `notice notice-${type}`;
   requestEmailMessage.hidden = false;
-}
-
-async function sendRequestNotification() {
-  const config = getSupabaseConfig();
-  if (!config || !authSession || !lastSubmittedRequestId) {
-    showRequestEmailMessage("The request is saved internally, but email cannot be sent until you sign in again.", "error");
-    retryRequestEmailButton.hidden = false;
-    return;
-  }
-
-  retryRequestEmailButton.disabled = true;
-  try {
-    const response = await authenticatedFetch(config, `${config.baseUrl}/functions/v1/send-request-notification`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ request_id: lastSubmittedRequestId })
-    });
-    let result;
-    try {
-      result = await response.json();
-    } catch {
-      result = null;
-    }
-    if (!response.ok) {
-      throw new Error(`Email notification failed: ${getApiError(response, result)}`);
-    }
-    if (!result || result.sent !== true) {
-      throw new Error("The email service returned an invalid delivery result.");
-    }
-    showRequestEmailMessage("Email notification sent to you and your company's managers.", "success");
-    retryRequestEmailButton.hidden = true;
-  } catch (error) {
-    showRequestEmailMessage(
-      `The request is saved internally, but the email notification could not be sent. ${error.message || "Try again later."}`,
-      "error"
-    );
-    retryRequestEmailButton.hidden = false;
-  } finally {
-    retryRequestEmailButton.disabled = false;
-  }
 }
 
 function validatePhoto(file) {
@@ -1619,13 +1450,9 @@ form.addEventListener("submit", async (event) => {
   const config = getSupabaseConfig();
   if (!config) {
     showMessage(
-      "Shared storage is not configured. Add your Supabase project URL and anon key to config.js, then apply supabase/schema.sql.",
+      "Request submission is not configured. Ask the KJI administrator to check the Supabase setup.",
       "error"
     );
-    return;
-  }
-  if (!authSession || !activeCompany) {
-    showMessage("Sign in to your company before submitting a request.", "error");
     return;
   }
 
@@ -1641,31 +1468,43 @@ form.addEventListener("submit", async (event) => {
   submitButton.querySelector(".button-label").textContent = "Submitting...";
 
   try {
-    const requestId = crypto.randomUUID();
     const request = getRequestFields();
-    const photoPath = await uploadPhoto(
-      config,
-      activeCompany.company_id,
-      requestId,
-      file,
-      allowedPhotoTypes.get(file.type)
-    );
-    request.photo_path = photoPath;
+    const response = await fetch(`${config.baseUrl}/functions/v1/submit-kji-request`, {
+      method: "POST",
+      headers: { apikey: config.anonKey },
+      body: new FormData(form)
+    });
+    let result;
     try {
-      await insertRequest(config, request, requestId, activeCompany.company_id);
-    } catch (error) {
-      throw new Error(
-        `${error.message} The photo uploaded successfully but the request was not saved; ask the project administrator to remove the unused photo.`
-      );
+      result = await response.json();
+    } catch {
+      result = null;
+    }
+    if (!response.ok) {
+      throw createApiError(response, `Request could not be submitted: ${getApiError(response, result)}`);
+    }
+    if (
+      !result
+      || result.created !== true
+      || typeof result.request_id !== "string"
+      || !uuidPattern.test(result.request_id)
+      || typeof result.notification_sent !== "boolean"
+    ) {
+      throw new Error("The request service returned an invalid response. Contact KJI Project Management before submitting again.");
     }
 
-    requestIdOutput.textContent = requestId;
-    renderPrintableRequest(request, requestId);
+    requestIdOutput.textContent = result.request_id;
+    trackingInput.value = result.request_id;
+    renderPrintableRequest(request, result.request_id);
     form.hidden = true;
     setupNotice.hidden = true;
     confirmation.hidden = false;
-    lastSubmittedRequestId = requestId;
-    await sendRequestNotification();
+    lastSubmittedRequestId = result.request_id;
+    if (result.notification_sent) {
+      showRequestEmailMessage("KJI Project Management has been notified.", "success");
+    } else {
+      showRequestEmailMessage("Your request was saved, but the Project Manager email notification could not be sent. Keep your tracking ID and contact KJI if the request is urgent.", "error");
+    }
   } catch (error) {
     showMessage(error.message || "The request could not be submitted. Please try again.", "error");
   } finally {
@@ -1707,16 +1546,13 @@ loginForm.addEventListener("submit", async (event) => {
       String(values.get("email")).trim(),
       String(values.get("password"))
     );
-    if (!result.company.roles.includes(loginMode)) {
-      const expectedRole = loginMode === "project_manager" ? "Project Manager" : "Employee";
-      throw new Error(`This account does not have ${expectedRole} access. Choose the other sign-in option or contact your Project Manager.`);
+    if (!result.company.roles.includes("project_manager")) {
+      throw new Error("This account does not have KJI Project Manager access. Contact your KJI administrator.");
     }
-    saveAuthSession(result.session, loginMode);
-    showAuthenticatedApp({ ...result.company, role: loginMode });
-    showPortalView(loginMode === "worker" ? "request" : "dashboard");
-    if (loginMode === "project_manager") {
-      loadManagerDashboard();
-    }
+    saveAuthSession(result.session, "project_manager");
+    showAuthenticatedApp({ ...result.company, role: "project_manager" });
+    showPortalView("dashboard");
+    loadManagerDashboard();
     loginForm.reset();
   } catch (error) {
     if (error && error.status === 429) {
@@ -1735,75 +1571,15 @@ loginForm.addEventListener("submit", async (event) => {
   }
 });
 
-employeeForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  employeeMessage.hidden = true;
-
-  if (!employeeForm.reportValidity()) {
-    return;
-  }
-
-  const values = new FormData(employeeForm);
-  const password = String(values.get("password"));
-  if (password !== String(values.get("confirmPassword"))) {
-    employeeMessage.textContent = "The passwords do not match.";
-    employeeMessage.className = "notice notice-error";
-    employeeMessage.hidden = false;
-    return;
-  }
-
-  const config = getSupabaseConfig();
-  if (!config) {
-    employeeMessage.textContent = "Shared sign-in is not configured. Add the Supabase project URL and anon key to config.js.";
-    employeeMessage.className = "notice notice-error";
-    employeeMessage.hidden = false;
-    return;
-  }
-
-  employeeButton.disabled = true;
-  employeeButton.querySelector(".button-label").textContent = "Creating account...";
-  try {
-    const response = await authenticatedFetch(config, `${config.baseUrl}/functions/v1/create-kji-employee`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        employee_name: String(values.get("employeeName")).trim(),
-        email: String(values.get("email")).trim(),
-        default_size: String(values.get("defaultSize")).trim(),
-        password
-      })
-    });
-    let result;
-    try {
-      result = await response.json();
-    } catch {
-      result = null;
-    }
-    if (!response.ok) {
-      throw createApiError(response, `Employee account creation failed: ${getApiError(response, result)}`);
-    }
-    if (!result || result.created !== true || typeof result.email !== "string") {
-      throw new Error("The employee account service returned an invalid response. Contact your Supabase administrator before retrying.");
-    }
-
-    employeeForm.reset();
-    employeeMessage.textContent = `Employee account created for ${result.email}. Share the initial password privately.`;
-    employeeMessage.className = "notice notice-success";
-    employeeMessage.hidden = false;
-  } catch (error) {
-    employeeMessage.textContent = error.message || "Employee account creation failed. Please try again.";
-    employeeMessage.className = "notice notice-error";
-    employeeMessage.hidden = false;
-  } finally {
-    employeeButton.disabled = false;
-    employeeButton.querySelector(".button-label").textContent = "Create employee account";
-  }
-});
-
-welcomeLoginButton.addEventListener("click", () => showLogin("worker"));
-welcomeManagerLoginButton.addEventListener("click", () => showLogin("project_manager"));
+welcomeSubmitRequestButton.addEventListener("click", showPublicRequestForm);
+welcomeTrackRequestButton.addEventListener("click", () => showPublicRequestTracking());
+welcomeManagerLoginButton.addEventListener("click", showLogin);
 backToWelcomeButton.addEventListener("click", showWelcome);
-employeesTab.addEventListener("click", () => showPortalView("employees"));
+backToWelcomeRequestButton.addEventListener("click", showWelcome);
+openRequestTrackingButton.addEventListener("click", () => {
+  showPublicRequestTracking(lastSubmittedRequestId || "");
+});
+backToPublicRequestButton.addEventListener("click", showPublicRequestForm);
 
 async function signOut() {
   const config = getSupabaseConfig();
@@ -1815,19 +1591,15 @@ async function signOut() {
     clearSessionError = error;
   }
   activeCompany = null;
-  loginMode = "worker";
   companySession.hidden = true;
   headerLabel.hidden = false;
   showWelcome();
   appView.hidden = true;
   loginForm.reset();
-  employeeForm.reset();
-  profileForm.reset();
   form.reset();
   form.hidden = false;
   confirmation.hidden = true;
   requestEmailMessage.hidden = true;
-  retryRequestEmailButton.hidden = true;
   trackingForm.reset();
   inventoryForm.reset();
   restockForm.reset();
@@ -1844,7 +1616,6 @@ async function signOut() {
   hideMessage();
   hideTrackingMessage();
   hideLoginMessage();
-  hideProfileMessage();
 
   if (clearSessionError) {
     showLoginMessage(`Signed out, but the saved session could not be cleared: ${clearSessionError.message}`, "error");
@@ -1874,10 +1645,6 @@ async function signOut() {
 
 signOutButton.addEventListener("click", signOut);
 
-requestTab.addEventListener("click", () => showPortalView("request"));
-trackingTab.addEventListener("click", () => showPortalView("tracking"));
-profileTab.addEventListener("click", () => showPortalView("profile"));
-managerProfileTab.addEventListener("click", () => showPortalView("profile"));
 managerDashboardTab.addEventListener("click", () => {
   showPortalView("dashboard");
   loadManagerDashboard();
@@ -1888,7 +1655,6 @@ managerRequestsTab.addEventListener("click", () => {
 });
 refreshRequestsButton.addEventListener("click", loadManagerRequests);
 refreshDashboardButton.addEventListener("click", loadManagerDashboard);
-retryRequestEmailButton.addEventListener("click", sendRequestNotification);
 closeManagerRequestDialogButton.addEventListener("click", () => managerRequestDialog.close());
 managerRequestDialog.addEventListener("click", (event) => {
   if (event.target === managerRequestDialog) {
@@ -2031,13 +1797,9 @@ trackingForm.addEventListener("submit", async (event) => {
   const config = getSupabaseConfig();
   if (!config) {
     showTrackingMessage(
-      "Shared storage is not configured. Add your Supabase project URL and anon key to config.js, then apply supabase/schema.sql.",
+      "Request tracking is not configured. Ask the KJI administrator to check the Supabase setup.",
       "error"
     );
-    return;
-  }
-  if (!authSession || !activeCompany) {
-    showTrackingMessage("Sign in to your company before tracking a request.", "error");
     return;
   }
 
@@ -2045,11 +1807,7 @@ trackingForm.addEventListener("submit", async (event) => {
   trackButton.querySelector(".button-label").textContent = "Looking up...";
 
   try {
-    const request = await getTrackedRequest(
-      config,
-      trackingInput.value.trim(),
-      activeCompany.company_id
-    );
+    const request = await getTrackedRequest(config, trackingInput.value.trim());
     if (request === null) {
       showTrackingMessage("No request was found with that ID. Check the ID and try again.", "error");
       return;
@@ -2063,67 +1821,15 @@ trackingForm.addEventListener("submit", async (event) => {
   }
 });
 
-profileForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  hideProfileMessage();
-
-  if (!profileForm.reportValidity()) {
-    return;
-  }
-  const config = getSupabaseConfig();
-  if (!config) {
-    showProfileMessage("Shared sign-in is not configured. Add the Supabase project URL and anon key to config.js.", "error");
-    return;
-  }
-  if (!authSession || !activeCompany) {
-    showProfileMessage("Sign in to your company before saving profile details.", "error");
-    return;
-  }
-
-  const values = new FormData(profileForm);
-  saveProfileButton.disabled = true;
-  saveProfileButton.querySelector(".button-label").textContent = "Saving...";
-
-  try {
-    const profile = await saveEmployeeProfile(
-      config,
-      activeCompany.company_id,
-      String(values.get("employeeName")).trim(),
-      String(values.get("defaultSize")).trim()
-    );
-    activeCompany.profile = profile;
-    fillRequestProfile(profile);
-    showProfileMessage("Your profile is saved and will prefill future requests.", "success");
-  } catch (error) {
-    showProfileMessage(error.message || "Your profile could not be saved. Please try again.", "error");
-  } finally {
-    saveProfileButton.disabled = false;
-    saveProfileButton.querySelector(".button-label").textContent = "Save profile";
-  }
-});
-
 newRequestButton.addEventListener("click", () => {
   lastSubmittedRequestId = null;
   requestEmailMessage.hidden = true;
-  retryRequestEmailButton.hidden = true;
-  form.reset();
-  if (activeCompany && activeCompany.profile) {
-    fillRequestProfile(activeCompany.profile);
-  }
-  form.hidden = false;
-  printRequestView.hidden = true;
-  confirmation.hidden = true;
-  hideMessage();
-  setupNotice.hidden = !getSupabaseConfig();
-  form.querySelector("input").focus();
+  showPublicRequestForm();
 });
 
 printRequestButton.addEventListener("click", () => {
-  if (!activeCompany || !authSession) {
-    showMessage("Sign in to your company before printing a request.", "error");
-    return;
-  }
-
+  const appWasHidden = appView.hidden;
+  const companySessionWasHidden = companySession.hidden;
   printRequestView.hidden = false;
   appView.hidden = true;
   companySession.hidden = true;
@@ -2133,16 +1839,17 @@ printRequestButton.addEventListener("click", () => {
     showMessage(`The request could not be printed: ${error.message}`, "error");
   } finally {
     printRequestView.hidden = true;
-    appView.hidden = false;
-    companySession.hidden = false;
+    appView.hidden = appWasHidden;
+    companySession.hidden = companySessionWasHidden;
   }
 });
 
 setupNotice.textContent =
-  "Setup required: add your Supabase project URL and anon key to config.js, then apply supabase/schema.sql. Do not use a service-role key in this public web app.";
+  "Request submission is not configured. Ask the KJI administrator to apply the public request migration and deploy the request functions.";
 setupNotice.hidden = Boolean(getSupabaseConfig());
 trackingSetupNotice.textContent = setupNotice.textContent;
 trackingSetupNotice.hidden = Boolean(getSupabaseConfig());
-loginSetupNotice.textContent = setupNotice.textContent;
+loginSetupNotice.textContent =
+  "Project Manager sign-in is not configured. Ask the KJI administrator to add the Supabase project URL and anon key to config.js.";
 loginSetupNotice.hidden = Boolean(getSupabaseConfig());
 restoreSavedAuthSession();

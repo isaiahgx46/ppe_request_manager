@@ -44,14 +44,14 @@
           </div>
         </section>
         <div class="welcome-grid" aria-label="Choose how to continue">
-          <button id="welcome-login" class="welcome-card" type="button">
+          <button id="welcome-submit-request" class="welcome-card" type="button">
             <span class="welcome-icon welcome-icon-login" aria-hidden="true">
               <svg viewBox="0 0 24 24" focusable="false"><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M10 16l4-4-4-4m4 4H4" /></svg>
             </span>
             <span class="welcome-card-copy">
               <span class="eyebrow">EMPLOYEES</span>
-              <strong>Employee sign in</strong>
-              <span>Sign in with your KJI email and password.</span>
+              <strong>Submit a PPE request</strong>
+              <span>No account or sign-in required.</span>
             </span>
             <span class="welcome-card-arrow" aria-hidden="true">&rarr;</span>
           </button>
@@ -62,26 +62,27 @@
             <span class="welcome-card-copy">
               <span class="eyebrow">PROJECT MANAGER / ADMIN</span>
               <strong>Project Manager / Admin sign in</strong>
-              <span>Manage requests, inventory, and employee accounts.</span>
+              <span>Manage requests, inventory, and reporting.</span>
             </span>
             <span class="welcome-card-arrow" aria-hidden="true">&rarr;</span>
           </button>
         </div>
+        <p class="welcome-track-link">Already submitted? <button id="welcome-track-request" class="text-button" type="button">Track a request</button></p>
       </section>
 
       <section id="login-view" aria-labelledby="login-title" hidden>
         <div id="signin-panel">
         <section class="intro">
           <p class="eyebrow">KJI PPE PORTAL</p>
-          <h1 id="login-title">Sign in to your company</h1>
-          <p id="login-description">Sign in with your KJI employee account.</p>
+          <h1 id="login-title">Project Manager sign in</h1>
+          <p id="login-description">Sign in with your KJI Project Manager account.</p>
         </section>
 
         <section class="form-card login-card" aria-labelledby="login-form-title">
           <div class="card-heading">
             <div>
               <p class="eyebrow">SECURE SIGN IN</p>
-              <h2 id="login-form-title">Employee sign in</h2>
+              <h2 id="login-form-title">Project Manager sign in</h2>
             </div>
           </div>
           <div id="login-setup-notice" class="notice notice-info" role="status" hidden></div>
@@ -90,7 +91,7 @@
           <form id="login-form">
             <div class="login-fields">
               <label class="field">
-                <span>KJI email <span aria-hidden="true">*</span></span>
+                <span>Email <span aria-hidden="true">*</span></span>
                 <input name="email" type="email" autocomplete="username" required>
               </label>
               <label class="field">
@@ -99,7 +100,7 @@
               </label>
             </div>
             <div class="form-footer">
-              <p>Use the KJI email and password provided by your Project Manager.</p>
+              <p>Use your KJI Project Manager email and password.</p>
               <button id="login-button" class="primary-button" type="submit">
                 <span class="button-label">Sign in</span>
                 <span class="button-arrow" aria-hidden="true">&rarr;</span>
@@ -110,23 +111,15 @@
             <button id="back-to-welcome-signin" class="text-button" type="button">Back to sign-in choices</button>
           </div>
         </section>
-        <p class="privacy-note">Need an account? Ask your KJI Project Manager.</p>
         </div>
       </section>
 
       <div id="app-view" hidden>
-      <nav id="worker-nav" class="portal-nav" aria-label="Employee portal">
-        <button id="request-tab" type="button" aria-controls="request-view" aria-pressed="true">New request</button>
-        <button id="tracking-tab" type="button" aria-controls="tracking-view" aria-pressed="false">Track request</button>
-        <button id="profile-tab" type="button" aria-controls="profile-view" aria-pressed="false">My profile</button>
-      </nav>
       <nav id="manager-nav" class="portal-nav" aria-label="Project Manager portal" hidden>
         <button id="manager-dashboard-tab" type="button" aria-controls="manager-dashboard-view" aria-pressed="true">Dashboard</button>
         <button id="manager-requests-tab" type="button" aria-controls="manager-requests-view" aria-pressed="false">Requests</button>
-        <button id="employees-tab" type="button" aria-controls="employees-view" aria-pressed="false">Employees</button>
         <button id="inventory-tab" type="button" aria-controls="inventory-view" aria-pressed="false" hidden>Inventory</button>
         <button id="reports-tab" type="button" aria-controls="reports-view" aria-pressed="false" hidden>Reports</button>
-        <button id="manager-profile-tab" type="button" aria-controls="profile-view" aria-pressed="false">My profile</button>
       </nav>
 
       <section id="manager-dashboard-view" aria-labelledby="manager-dashboard-title" hidden>
@@ -164,54 +157,6 @@
           </div>
           <div id="manager-requests-message" class="notice" role="status" aria-live="polite" hidden></div>
           <div id="manager-requests-list" class="manager-list"></div>
-        </section>
-      </section>
-
-      <section id="employees-view" aria-labelledby="employees-title" hidden>
-        <section class="intro">
-          <p class="eyebrow">KJI TEAM ACCESS</p>
-          <h1 id="employees-title">Add an employee</h1>
-          <p>Create a KJI employee login. No company code or verification email is needed.</p>
-        </section>
-        <section class="form-card login-card" aria-labelledby="employee-form-title">
-          <div class="card-heading">
-            <div>
-              <p class="eyebrow">EMPLOYEE ACCOUNT</p>
-              <h2 id="employee-form-title">Employee details</h2>
-            </div>
-          </div>
-          <div id="employee-message" class="notice" role="status" aria-live="polite" hidden></div>
-          <form id="employee-form">
-            <div class="login-fields">
-              <label class="field">
-                <span>Employee name <span aria-hidden="true">*</span></span>
-                <input name="employeeName" autocomplete="name" maxlength="120" required>
-              </label>
-              <label class="field">
-                <span>Employee email <span aria-hidden="true">*</span></span>
-                <input name="email" type="email" autocomplete="email" required>
-              </label>
-              <label class="field">
-                <span>Standard PPE size or measurements <span aria-hidden="true">*</span></span>
-                <input name="defaultSize" maxlength="250" placeholder="For example: Large or 10.5" required>
-              </label>
-              <label class="field">
-                <span>Initial password <span aria-hidden="true">*</span></span>
-                <input name="password" type="password" autocomplete="new-password" minlength="8" required>
-              </label>
-              <label class="field">
-                <span>Confirm initial password <span aria-hidden="true">*</span></span>
-                <input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
-              </label>
-            </div>
-            <div class="form-footer">
-              <p>Share the employee's email and password with them privately. The account is active immediately.</p>
-              <button id="employee-button" class="primary-button" type="submit">
-                <span class="button-label">Create employee account</span>
-                <span class="button-arrow" aria-hidden="true">&rarr;</span>
-              </button>
-            </div>
-          </form>
         </section>
       </section>
 
@@ -342,11 +287,12 @@
         </section>
       </section>
 
-      <div id="request-view">
+      <div id="request-view" hidden>
       <section class="intro" aria-labelledby="page-title">
         <p class="eyebrow">SAFETY STARTS WITH THE RIGHT GEAR</p>
         <h1 id="page-title">Request replacement PPE</h1>
-        <p>Tell us what needs replacing. Your supervisor will review the request and follow up on its status.</p>
+        <p>Tell us what needs replacing. A KJI Project Manager will review your request.</p>
+        <button id="back-to-welcome-request" class="text-button" type="button">Back to sign-in choices</button>
       </section>
 
       <section class="form-card" aria-labelledby="form-title">
@@ -366,6 +312,11 @@
             <label class="field">
               <span>Employee name <span aria-hidden="true">*</span></span>
               <input name="employeeName" autocomplete="name" maxlength="120" required>
+            </label>
+
+            <label class="field">
+              <span>Employee email <span aria-hidden="true">*</span></span>
+              <input name="employeeEmail" type="email" autocomplete="email" maxlength="254" required>
             </label>
 
             <label class="field">
@@ -433,8 +384,13 @@
             </label>
           </div>
 
+          <label class="request-honeypot" aria-hidden="true" tabindex="-1">
+            Leave this field blank
+            <input name="website" type="text" autocomplete="off" tabindex="-1">
+          </label>
+
           <div class="form-footer">
-            <p>Your request is sent to shared storage when submitted.</p>
+            <p>Your request will be sent to KJI Project Management.</p>
             <button id="submit-button" type="submit">
               <span class="button-label">Submit request</span>
               <span class="button-arrow" aria-hidden="true">&rarr;</span>
@@ -451,8 +407,8 @@
             <code id="request-id"></code>
             <p class="confirmation-status">Status: <strong>Pending</strong></p>
             <div id="request-email-message" class="notice" role="status" aria-live="polite" hidden></div>
-            <button id="retry-request-email" class="secondary-button" type="button" hidden>Retry email notification</button>
           </div>
+          <button id="open-request-tracking" class="secondary-button" type="button">Track request status</button>
           <button id="print-request-button" class="secondary-button" type="button">Print or save request as PDF</button>
           <button id="new-request" class="secondary-button" type="button">Submit another request</button>
         </section>
@@ -471,7 +427,7 @@
         <section class="form-card tracking-card" aria-labelledby="tracking-form-title">
           <div class="card-heading">
             <div>
-              <p class="eyebrow">WORKER PORTAL</p>
+              <p class="eyebrow">REQUEST TRACKING</p>
               <h2 id="tracking-form-title">Find a request</h2>
             </div>
           </div>
@@ -501,6 +457,8 @@
               </div>
             </div>
           </form>
+
+          <button id="back-to-public-request" class="text-button" type="button">Back to PPE request form</button>
 
           <section id="tracking-result" class="tracking-result" aria-live="polite" hidden>
             <div class="tracking-result-heading">
@@ -532,47 +490,7 @@
             </div>
           </section>
         </section>
-        <p class="privacy-note">Request tracking displays status and PPE details only. Employee names, request explanations, and photos are not shown here.</p>
-      </section>
-
-      <section id="profile-view" aria-labelledby="profile-title" hidden>
-        <section class="intro">
-          <p class="eyebrow">YOUR SAVED DETAILS</p>
-          <h1 id="profile-title">My profile</h1>
-          <p>View your sign-in email and save your usual employee name and PPE size for future requests.</p>
-        </section>
-        <section class="form-card login-card" aria-labelledby="profile-form-title">
-          <div class="card-heading">
-            <div>
-              <p class="eyebrow">EMPLOYEE PROFILE</p>
-              <h2 id="profile-form-title">Standard request details</h2>
-            </div>
-          </div>
-          <div id="profile-message" class="notice" role="status" aria-live="polite" hidden></div>
-          <form id="profile-form">
-            <div class="login-fields">
-              <label class="field">
-                <span>Employee email</span>
-                <input name="email" type="email" autocomplete="email" readonly aria-describedby="profile-email-help">
-                <small id="profile-email-help" class="field-help">This is the email on your sign-in account.</small>
-              </label>
-              <label class="field">
-                <span>Employee name <span aria-hidden="true">*</span></span>
-                <input name="employeeName" autocomplete="name" maxlength="120" required>
-              </label>
-              <label class="field">
-                <span>Standard PPE size or measurements <span aria-hidden="true">*</span></span>
-                <input name="defaultSize" maxlength="250" required>
-              </label>
-            </div>
-            <div class="form-footer">
-              <p>Your email is linked to your sign-in account. Your name and size prefill future requests.</p>
-              <button id="save-profile-button" class="primary-button" type="submit">
-                <span class="button-label">Save profile</span>
-              </button>
-            </div>
-          </form>
-        </section>
+        <p class="privacy-note">Request tracking displays status and PPE details only. Employee names, email addresses, request explanations, and photos are not shown here.</p>
       </section>
 
       </div>
@@ -618,6 +536,7 @@
         <p>Status: <strong>Pending</strong></p>
         <dl>
           <dt>Employee name</dt><dd id="print-employee-name"></dd>
+          <dt>Employee email</dt><dd id="print-employee-email"></dd>
           <dt>PPE type</dt><dd id="print-ppe-type"></dd>
           <dt>Quantity</dt><dd id="print-quantity"></dd>
           <dt>Urgency</dt><dd id="print-urgency"></dd>

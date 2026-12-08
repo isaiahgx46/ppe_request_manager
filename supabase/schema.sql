@@ -41,6 +41,7 @@ create table if not exists public.requests (
   company_id uuid references public.companies(company_id) on delete cascade,
   submitted_by uuid references auth.users(id) on delete set null,
   employee_name text not null check (length(trim(employee_name)) between 1 and 120),
+  employee_email text,
   ppe_type text not null check (
     ppe_type in ('Hard Hat', 'Safety Glasses', 'Gloves', 'Vest', 'Hearing Protection', 'Other')
   ),
@@ -62,6 +63,8 @@ alter table public.requests
   add column if not exists company_id uuid references public.companies(company_id) on delete cascade;
 alter table public.requests
   add column if not exists submitted_by uuid references auth.users(id) on delete set null;
+alter table public.requests
+  add column if not exists employee_email text;
 
 create index if not exists requests_company_created_at_idx
   on public.requests (company_id, created_at desc);
@@ -426,7 +429,8 @@ begin
     raise exception 'Request not found for this company.';
   end if;
 
-  if target_request.submitted_by is not null then
+  employee_email := nullif(trim(target_request.employee_email), '');
+  if employee_email is null and target_request.submitted_by is not null then
     select u.email
     into employee_email
     from auth.users u

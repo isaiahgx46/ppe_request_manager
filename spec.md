@@ -1,37 +1,34 @@
 # PPE Request Manager
 
 ## Purpose
-KJI Construction workers often need to replace their PPE, such as hard hats, safety glasses, gloves, vests, and hearing protection. The PPE Request Manager lets KJI employees submit and track replacement requests while KJI Project Managers review, approve, fulfill, report on requests, and monitor stock.
+KJI Construction workers often need to replace their PPE, such as hard hats, safety glasses, gloves, vests, and hearing protection. The PPE Request Manager lets employees submit and track replacement requests without accounts while KJI Project Managers review, approve, fulfill, report on requests, and monitor stock.
 
 ## Users
 
 ### Worker
-* Signs in with an employee account created by a KJI Project Manager.
 * Submits PPE replacement requests.
+* Provides their name and email address with each request.
 * Uploads a photo of current PPE and explains its condition.
 * Records if replacement PPE was taken from current stock.
-* Tracks request status and history.
-* Receives a request confirmation and email notification.
+* Tracks request status and history using a private request ID.
+* Does not create an account or sign in.
 
 ### Project Manager
 * Signs in through the separate Project Manager / Admin option.
-* Creates employee accounts, setting their initial password and sharing it privately.
 * Reviews KJI request activity, manages inventory, and reviews restocking recommendations.
 * Receives request email notifications.
 
 ## KJI Access
-* The public welcome page offers Employee sign in and Project Manager / Admin sign in.
-* There is no public signup, company setup, role picker, or company code in employee login.
-* A Project Manager creates employee accounts with their name, email, PPE size, and initial password using the authenticated server-side account-creation function.
-* Employee accounts are active immediately without email verification.
-* Employee sign-in requires a Worker membership in the single KJI Construction company; Project Manager sign-in requires a Project Manager membership.
-* A signed-in session and login type are saved for the current browser tab, refreshed before expiry, and restored on page reload.
+* The public welcome page offers Submit a PPE Request, Track a Request, and Project Manager sign-in.
+* Employees do not need an account, password, employee code, or email verification.
+* Only a Project Manager account with membership in the single KJI Construction company can sign in to management features.
+* Project Manager sessions are saved for the current browser tab, refreshed before expiry, and restored on page reload.
 
 ## Inputs
 
-### Worker Request Information
+### Public Request Information
 * Employee Name
-* Employee account email (taken from the signed-in account; shown in the personal profile)
+* Employee Email
 * Photo of Current PPE
 * Explanation of PPE Condition
 * PPE Type
@@ -63,6 +60,7 @@ KJI Construction workers often need to replace their PPE, such as hard hats, saf
 * All questions must be answered before submission.
 * Every request receives a unique Request ID.
 * All new requests begin with a status of Pending.
+* Public tracking requires the request ID and never returns employee-identifying data, request explanations, or photos.
 * Project Managers can approve or deny requests.
 * Approved requests may be fulfilled from current stock or approved for ordering.
 * Fulfilled requests can be marked as Completed.
@@ -112,11 +110,13 @@ KJI Construction workers often need to replace their PPE, such as hard hats, saf
 * Request Confirmation
 * Request Status
 * Request History
-* Automatic request notification to the worker and KJI Project Managers
+* Printable request receipt
+* No automatic email is sent to the employee
 
 ### Project Manager Outputs
 * Open Requests List
 * Full submitted request details, employee email, attached photo, and status history in the app
+* Request notification emails sent only to KJI Project Managers
 * Approval Reports
 * Low Stock Alerts
 * Current Stock Reports
@@ -144,9 +144,9 @@ KJI Construction workers often need to replace their PPE, such as hard hats, saf
   * Low Stock Notifications
 
 ### Submit Request Screen
-* Workers enter:
+* Employees enter:
   * Employee Name
-  * Employee email from their signed-in account
+  * Employee Email
   * PPE Type
   * Quantity Needed
   * Photo Upload
@@ -318,17 +318,17 @@ KJI Construction workers often need to replace their PPE, such as hard hats, saf
 ### Test 15: Manager Dashboard
 * Expected Result: A KJI Project Manager sees request totals, inventory levels, and alerts for items at or below their minimum threshold. An employee cannot access management screens.
 
-### Test 16: KJI Employee Account Creation
-* Expected Result: Only a signed-in KJI Project Manager can create an employee account. The account is active without email verification, receives Worker access, and uses the initial password set by the Project Manager.
+### Test 16: Public Employee Request
+* Expected Result: An employee submits a complete request without creating an account or signing in. The response includes a private request ID.
 
-### Test 17: Employee Account Creation Errors
-* Expected Result: Invalid employee details, mismatched passwords, duplicate email addresses, and unauthorized account-creation attempts produce clear errors without leaving a partial employee account.
+### Test 17: Invalid Public Request
+* Expected Result: Invalid fields, invalid email, unsupported or malformed photo, and oversized photo are rejected before a request is saved.
 
-### Test 18: Employee and Project Manager Sign-In
-* Expected Result: Employee sign-in accepts Worker memberships only; Project Manager sign-in accepts Project Manager memberships only. No company code or role picker is shown.
+### Test 18: Project Manager Sign-In
+* Expected Result: Only a KJI Project Manager membership can access management screens. Employees do not see a sign-in or account-creation flow.
 
 ### Test 19: Public Web Hosting
-* Expected Result: The GitHub Pages workflow publishes the KJI welcome page at the public HTTPS app URL. Sign-in and shared data require valid Supabase configuration.
+* Expected Result: The GitHub Pages workflow publishes public request submission and tracking plus Project Manager sign-in. Submission/tracking require deployed Edge Functions and shared data requires valid Supabase configuration.
 
 ### Test 20: Session Restore and Refresh
 * Expected Result: Reloading the page in the same browser tab restores the KJI workspace and selected login type, refreshing the session when it is near expiry. An invalid or revoked session prompts the user to sign in again.
@@ -339,8 +339,8 @@ KJI Construction workers often need to replace their PPE, such as hard hats, saf
 ## Team Split Responsibilities
 
 ### Isaiah Garcia
-* Worker submission interface
-* Form validation
+* Public employee submission interface
+* Server and form validation
 * File upload functionality
 * Request confirmation screen
 * Input error handling

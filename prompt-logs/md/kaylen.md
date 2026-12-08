@@ -67,6 +67,30 @@
 > spec.md
 > prompt-logs/md/kaylen.md
 
+## Public employee request submission
+
+**Date and time:** 2026-12-08 16:44:53 -07:00
+
+**Prompt:**
+> Employees should not need to log in or create accounts; they should submit PPE requests to the Project Manager, who still signs in.
+
+**Summary of response:**
+> Replaced employee sign-in and profile flows with public PPE request submission and public tracking by private request ID, while keeping Project Manager sign-in. Added server-side validation, private photo uploads, request email storage, a privacy-limited tracking endpoint, and internal Project Manager-only email notification. Added a database migration and updated the setup guide and spec. Browser smoke tests passed with mocked submission and tracking services. The Supabase migration and Edge Functions still need to be deployed.
+
+**Files changed:**
+> README.md
+> index.html
+> script.js
+> spec.md
+> supabase/config.toml
+> supabase/functions/create-kji-employee/index.ts
+> supabase/functions/send-request-notification/index.ts
+> supabase/functions/submit-kji-request/index.ts
+> supabase/functions/track-kji-request/index.ts
+> supabase/migrations/20261208163000_public_kji_requests.sql
+> supabase/schema.sql
+> prompt-logs/md/kaylen.md
+
 ## Safety-focused visual refresh
 
 **Date and time:** 2026-12-06 15:24:15 -07:00
