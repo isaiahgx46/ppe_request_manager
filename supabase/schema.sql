@@ -400,6 +400,8 @@ create policy "Company managers can view requests"
     )
   );
 
+grant select on public.requests to authenticated;
+
 create or replace function public.get_manager_request_details(p_company_id uuid, p_request_id uuid)
 returns jsonb
 language plpgsql

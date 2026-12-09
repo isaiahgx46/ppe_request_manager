@@ -1,5 +1,19 @@
 # Isaiah Garcia Prompt Log
 
+## 2026-12-09
+
+Date Time
+2026-12-09 11:02 AM America/Denver
+
+Prompt:
+    Dashboard, inventory and reports work from the Project Manager view, but employee request submission says "Failed to fetch" and the Project Manager Requests tab reports "permission denied for table requests".
+
+Summary of response:
+> Confirmed the public submit-kji-request Edge Function is not deployed to the configured Supabase project and added the missing authenticated SELECT grant for requests, retaining the existing manager-only RLS policy.
+
+Files changed:
+> README.md, supabase/schema.sql, supabase/migrations/20261209110000_grant_requests_select.sql, prompt-logs/md/isaiah.md
+
 ## 2026-12-08
 
 Date Time
