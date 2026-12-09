@@ -364,3 +364,16 @@
 > supabase/schema.sql
 > supabase/migrations/20261208170000_grant_inventory_select.sql
 > prompt-logs/md/kaylen.md
+
+## Attempting Supabase function deployment
+
+**Date and time:** 2026-12-08 17:01:27 -07:00
+
+**Prompt:**
+> can u do that
+
+**Summary of response:**
+> Checked deployment prerequisites but the Supabase CLI is still unavailable and there is no authenticated project link or deployment token in this environment. The available Windows package manager required source-agreement confirmation, which was not accepted on the user's behalf. Asked the user to install the CLI and authenticate locally before retrying deployment; no Edge Functions were deployed.
+
+**Files changed:**
+> prompt-logs/md/kaylen.md
