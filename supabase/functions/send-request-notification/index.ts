@@ -72,6 +72,7 @@ Deno.serve(async (request) => {
       .eq("company_name", "KJI Construction")
       .limit(2);
     if (companyError) {
+      console.error("KJI company lookup failed.", companyError);
       throw new Error("The KJI Construction company could not be verified.");
     }
     if (!companies || companies.length !== 1) {

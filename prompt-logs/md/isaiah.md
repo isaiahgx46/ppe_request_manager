@@ -3,6 +3,20 @@
 ## 2026-12-09
 
 Date Time
+2026-12-09 11:18 AM America/Denver
+
+Prompt:
+    this error: "Request could not be submitted: The KJI Construction company could not be verified."
+
+Summary of response:
+> Added scoped service-role grants for Edge Function company/request access and server-side logging for company lookup errors.
+
+Files changed:
+> README.md, supabase/schema.sql, supabase/migrations/20261209112000_grant_service_role_request_access.sql, supabase/functions/submit-kji-request/index.ts, supabase/functions/track-kji-request/index.ts, supabase/functions/send-request-notification/index.ts, prompt-logs/md/isaiah.md
+
+## 2026-12-09
+
+Date Time
 2026-12-09 11:11 AM America/Denver
 
 Prompt:

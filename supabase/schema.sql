@@ -401,6 +401,8 @@ create policy "Company managers can view requests"
   );
 
 grant select on public.requests to authenticated;
+grant select on public.companies, public.company_members, public.request_status_history to service_role;
+grant select, insert on public.requests to service_role;
 
 create or replace function public.get_manager_request_details(p_company_id uuid, p_request_id uuid)
 returns jsonb
