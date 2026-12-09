@@ -3,6 +3,20 @@
 ## 2026-12-09
 
 Date Time
+2026-12-09 11:11 AM America/Denver
+
+Prompt:
+    how do i install the supabase cli on mac
+
+Summary of response:
+> Recommended installing the Supabase CLI with Homebrew, verifying it, then logging in and deploying the project's Edge Functions from the repository root.
+
+Files changed:
+> prompt-logs/md/isaiah.md
+
+## 2026-12-09
+
+Date Time
 2026-12-09 11:07 AM America/Denver
 
 Prompt:
