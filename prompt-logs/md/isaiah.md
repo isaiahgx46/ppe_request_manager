@@ -3,6 +3,20 @@
 ## 2026-12-09
 
 Date Time
+2026-12-09 11:07 AM America/Denver
+
+Prompt:
+    i added to the supabase but can you deploy the edge fuctions from teh repository root ?
+
+Summary of response:
+> Attempted to deploy from the repository root but could not proceed because the environment has no Supabase CLI or Node/npm/npx, no linked project, and no Supabase access token.
+
+Files changed:
+> prompt-logs/md/isaiah.md
+
+## 2026-12-09
+
+Date Time
 2026-12-09 11:02 AM America/Denver
 
 Prompt:
